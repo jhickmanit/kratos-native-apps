@@ -1,0 +1,27 @@
+# Env / secrets
+.env
+.env.local
+ios/SampleApp/SampleApp/Secrets.swift.generated
+android/SampleApp/local.properties
+android/SampleApp/app/src/main/res/values/secrets.xml
+
+# macOS
+.DS_Store
+
+# Xcode
+*.xcuserstate
+xcuserdata/
+ios/SampleApp/SampleApp.xcodeproj/
+ios/SampleApp/SampleApp.xcworkspace/
+ios/SampleApp/.swiftpm/
+ios/SampleApp/DerivedData/
+
+# Android / Gradle
+android/SampleApp/.gradle/
+android/SampleApp/build/
+android/SampleApp/app/build/
+android/SampleApp/.idea/
+android/SampleApp/local.properties
+
+# Logs
+logs/
