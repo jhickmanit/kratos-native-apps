@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-04-14-kratos-native-samples-roadmap-design.md`
 **Preceded by:** `docs/superpowers/plans/2026-04-15-plan-a-repo-scaffolding.md` (landed)
 
-**Dev project for tests:** Ory Network project `kind-mcclintock-qx0pdhsq4v` (API URL: `https://kind-mcclintock-qx0pdhsq4v.projects.oryapis.com`). Admin API key is generated on demand and loaded from `ORY_WORKSPACE_API_KEY` in `.env`.
+**Dev project for tests:** Ory Network project `kind-mcclintock-qx0pdhsq4v` (API URL: `https://kind-mcclintock-qx0pdhsq4v.projects.oryapis.com`). Admin API key is a Project API Key (full access, no scoping) loaded from `ORY_PROJECT_API_KEY` in `.env`. Used only by test code in `SampleAppTests/TestSupport/AdminAPI.swift` — the app itself never sees this key.
 
 ---
 
@@ -1001,7 +1001,7 @@ mkdir -p ios/SampleApp/SampleAppTests/TestSupport
 import Foundation
 
 /// Minimal admin API helper used by integration tests.
-/// Requires ORY_WORKSPACE_API_KEY in the environment at test run time.
+/// Requires ORY_PROJECT_API_KEY in the environment at test run time.
 ///
 /// NOTE: Admin endpoints use `/admin/identities`. The bearer token is a
 /// workspace-scoped API key with identity read/write scope.
@@ -1011,10 +1011,10 @@ struct AdminAPI {
 
     static func fromEnvironment() throws -> AdminAPI {
         let sdkURL = ProcessInfo.processInfo.environment["ORY_SDK_URL"] ?? Secrets.orySdkUrl
-        let apiKey = ProcessInfo.processInfo.environment["ORY_WORKSPACE_API_KEY"] ?? ""
+        let apiKey = ProcessInfo.processInfo.environment["ORY_PROJECT_API_KEY"] ?? ""
         guard let url = URL(string: sdkURL), !apiKey.isEmpty else {
             throw NSError(domain: "AdminAPI", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "ORY_SDK_URL or ORY_WORKSPACE_API_KEY missing"
+                NSLocalizedDescriptionKey: "ORY_SDK_URL or ORY_PROJECT_API_KEY missing"
             ])
         }
         return AdminAPI(baseURL: url, apiKey: apiKey)
@@ -1106,7 +1106,7 @@ import XCTest
 @testable import SampleApp
 
 /// Hits the real dev project configured via .env.
-/// Requires ORY_WORKSPACE_API_KEY for identity create/delete.
+/// Requires ORY_PROJECT_API_KEY for identity create/delete.
 final class LoginClientTests: XCTestCase {
     var api: AdminAPI!
     var identity: TestIdentity?
@@ -1170,7 +1170,7 @@ xcodebuild test -project ios/SampleApp/SampleApp.xcodeproj \
   -only-testing:SampleAppTests/LoginClientTests 2>&1 | tail -20
 ```
 
-Expected: `** TEST SUCCEEDED **`. `ORY_WORKSPACE_API_KEY` must be in the environment (source `.env` before running, or set via Xcode scheme env vars).
+Expected: `** TEST SUCCEEDED **`. `ORY_PROJECT_API_KEY` must be in the environment (source `.env` before running, or set via Xcode scheme env vars).
 
 If the admin API shape differs from what's modeled above (check against `kratos-oss/spec/api.json` for `/admin/identities` POST), adjust `AdminAPI.createIdentity`'s request body to match.
 
@@ -2141,7 +2141,7 @@ jobs:
     runs-on: macos-14
     env:
       ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
-      ORY_WORKSPACE_API_KEY: ${{ secrets.ORY_WORKSPACE_API_KEY }}
+      ORY_PROJECT_API_KEY: ${{ secrets.ORY_PROJECT_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -2150,7 +2150,7 @@ jobs:
         run: |
           cat > .env <<EOF
           ORY_SDK_URL=${ORY_SDK_URL}
-          ORY_WORKSPACE_API_KEY=${ORY_WORKSPACE_API_KEY}
+          ORY_PROJECT_API_KEY=${ORY_PROJECT_API_KEY}
           EOF
       - name: Generate secrets
         run: ./scripts/generate-secrets.sh

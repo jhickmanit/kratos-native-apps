@@ -176,10 +176,11 @@ git commit -m "chore: add identity schema (email + first/last name)"
 
 ---
 
-### Task 3: `generate-secrets.sh` — failing tests first
+### Task 3: `generate-secrets.sh` (inline verification, no bats)
 
 **Files:**
-- Create: `scripts/tests/generate-secrets.bats`
+- Create: `scripts/generate-secrets.sh`
+- No test framework dependency. Verification is inline via a tmp-dir smoke run.
 
 - [ ] **Step 1: Confirm bats-core installed**
 
