@@ -58,16 +58,13 @@ conventions exactly.
   `ory/docs`. Our `CodeFromRemote` blocks will point into this tree after
   the docs PR lands; while iterating, they point into this repo.
 
-### Kratos SDKs
+### Kratos API calls
 
-Do not hand-roll HTTP calls. Use the generated SDKs so the sample code
-matches what a customer would realistically write.
-
-- Swift: `github.com/ory/sdk` publishes a Swift client. Pin the version.
-- Kotlin: `github.com/ory/sdk` publishes a Kotlin client. Pin the version.
-
-Bump the pinned SDK version whenever Kratos ships a relevant change;
-that's a natural trip-wire for catching regressions early.
+There are no published Swift or Kotlin SDKs for Ory Kratos. The samples
+use raw HTTP calls (`URLSession` on iOS, `OkHttp`/`HttpURLConnection` on
+Android) against the Kratos JSON API. Request/response shapes are derived
+from the OpenAPI spec at `kratos-oss/spec/api.json`. Model only the
+types each flow actually needs — do not generate a full client.
 
 ## Conventions this repo follows
 

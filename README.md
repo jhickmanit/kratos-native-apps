@@ -40,18 +40,17 @@ and are not duplicated here.
 
 ### Configure
 
-Copy `.env.example` to `.env` and fill in:
-
-```
-ORY_SDK_URL=https://<your-project>.projects.oryapis.com
-GOOGLE_IOS_CLIENT_ID=...
-GOOGLE_ANDROID_CLIENT_ID=...
-APPLE_CLIENT_ID=...
-```
-
-The iOS app reads these from a generated `Secrets.swift`; the Android app
-reads them from `local.properties`. Each platform's README has the
-platform-specific setup.
+1. Copy `.env.example` to `.env` and fill in the values you have so far
+   (only `ORY_SDK_URL` is needed for the password flows).
+2. Run `./scripts/bootstrap-dev-project.sh` once to provision an Ory dev
+   project (or reuse an existing `ORY_PROJECT_ID`). Copy the printed
+   `ORY_SDK_URL` and `ORY_PROJECT_ID` into `.env`.
+3. Run `./scripts/generate-secrets.sh` — this writes
+   `ios/SampleApp/SampleApp/Secrets.swift.generated` and
+   `android/SampleApp/local.properties`. Both files are gitignored. The
+   iOS Xcode build phase and Gradle config also call this script
+   automatically, so a fresh checkout works after step 2.
+4. Generate the Xcode project: `cd ios/SampleApp && xcodegen generate`.
 
 ### Run
 
