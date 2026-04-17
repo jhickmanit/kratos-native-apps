@@ -1,0 +1,63 @@
+name: SampleApp
+options:
+  bundleIdPrefix: com.ory.kratosnativesamples
+  deploymentTarget:
+    iOS: "16.0"
+schemes:
+  SampleApp:
+    build:
+      targets:
+        SampleApp: all
+        SampleAppTests: [test]
+        SampleAppUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - SampleAppTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: "Automatic"
+targets:
+  SampleApp:
+    type: application
+    platform: iOS
+    sources: [SampleApp]
+    info:
+      path: SampleApp/Info.plist
+      properties:
+        UILaunchScreen: {}
+    preBuildScripts:
+      - name: Generate Secrets
+        script: |
+          REPO_ROOT="$SRCROOT/../.."
+          "$REPO_ROOT/scripts/generate-secrets.sh" || echo "warning: generate-secrets.sh failed (is .env present?)"
+        outputFiles:
+          - $(SRCROOT)/SampleApp/Secrets.swift.generated
+  SampleAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SampleAppTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: SampleApp
+  SampleAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SampleAppUITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: SampleApp
