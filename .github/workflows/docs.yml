@@ -1,0 +1,18 @@
+name: Docs
+
+on:
+  pull_request:
+    paths: ['docs/**', '.github/workflows/docs.yml']
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate CodeFromRemote URLs
+        run: |
+          if ls docs/native/*.mdx 2>/dev/null; then
+            echo "MDX files present — placeholder validator. Replace in Plan B/C."
+          else
+            echo "no flow MDX yet; nothing to validate"
+          fi

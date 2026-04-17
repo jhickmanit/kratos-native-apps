@@ -1,0 +1,41 @@
+name: iOS
+
+on:
+  pull_request:
+    paths: ['ios/**', 'scripts/**', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Write .env from secrets
+        env:
+          ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
+          ORY_WORKSPACE_API_KEY: ${{ secrets.ORY_WORKSPACE_API_KEY }}
+        run: |
+          cat > .env <<EOF
+          ORY_SDK_URL=$ORY_SDK_URL
+          ORY_WORKSPACE_API_KEY=$ORY_WORKSPACE_API_KEY
+          EOF
+      - name: Generate secrets
+        run: ./scripts/generate-secrets.sh
+      - name: Generate Xcode project
+        working-directory: ios/SampleApp
+        run: xcodegen generate
+      - name: Build
+        run: |
+          xcodebuild -project ios/SampleApp/SampleApp.xcodeproj \
+            -scheme SampleApp \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            build
+      - name: Unit tests
+        run: |
+          xcodebuild test -project ios/SampleApp/SampleApp.xcodeproj \
+            -scheme SampleApp \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            -only-testing:SampleAppTests
