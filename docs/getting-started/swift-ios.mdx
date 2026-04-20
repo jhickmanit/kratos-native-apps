@@ -1,0 +1,57 @@
+---
+id: swift-ios
+title: Integrate authentication into Swift (iOS)
+sidebar_label: Swift (iOS)
+---
+
+This guide walks through integrating Ory Kratos self-service authentication
+into a native Swift iOS app. The sample at
+[ory/kratos-native-apps](https://github.com/ory/kratos-native-apps)
+backs every code block in this guide — if a snippet here compiles in the
+sample, it compiles in your app.
+
+## What you build
+
+A minimal SwiftUI app that supports:
+
+- Password-based login and registration
+- Account settings (password change, trait update)
+- Session tokens persisted in the Keychain
+
+Later guides cover Google and Apple native social sign-in.
+
+## How native flows differ from browser flows
+
+Kratos exposes two sets of self-service endpoints: the browser flows that
+rely on cookies and redirects, and the *native* flows (sometimes called the
+API flows) that return JSON and a session token. Native apps almost always
+want the JSON flows:
+
+- No cookie jar, no web view.
+- Responses carry `session_token` that you store yourself.
+- UI state comes back as `ui.nodes` — a schema-driven description of the
+  fields to render. You render those nodes instead of hard-coding forms,
+  which keeps your app in sync with server-side policy changes.
+
+## Gotchas worth knowing up front
+
+These are the non-obvious traps discovered while building the sample.
+
+- **`URLSession.shared` sends cookies.** Kratos detects a `Cookie` header
+  on native flow endpoints and rejects the request — it assumes you
+  meant to use a browser flow. Use a session configured with
+  `httpCookieAcceptPolicy = .never` and ephemeral storage.
+- **Don't use `URL.appendingPathComponent` for paths with query strings.**
+  It percent-encodes the `?`, turning `/self-service/login?flow=abc` into
+  `/self-service/login%3Fflow=abc`. Use string concatenation for these
+  paths.
+- **The identity schema's trait shape is not always flat.** On the default
+  Ory Network schema, name fields are nested under `traits.name.first` and
+  `traits.name.last` — not `traits.first_name`. Inspect your schema's
+  `ui.nodes` response to confirm.
+
+## Next steps
+
+- [Password login](../native/login.mdx)
+- [Registration](../native/registration.mdx)
+- [Settings](../native/settings.mdx)
