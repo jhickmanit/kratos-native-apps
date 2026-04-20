@@ -23,13 +23,13 @@ struct Identity: Decodable, Sendable {
 
 struct IdentityTraits: Codable, Sendable, Equatable {
     let email: String
-    let firstName: String?
-    let lastName: String?
+    let name: Name?
+    let newsletter: Bool?
+    let enterprise: Bool?
 
-    enum CodingKeys: String, CodingKey {
-        case email
-        case firstName = "first_name"
-        case lastName = "last_name"
+    struct Name: Codable, Sendable, Equatable {
+        let first: String?
+        let last: String?
     }
 }
 
