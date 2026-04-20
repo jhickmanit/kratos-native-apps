@@ -11,6 +11,11 @@ enum UiNodeGroup: String, Decodable, Sendable {
     case totp
     case lookupSecret = "lookup_secret"
     case link
+    /// Identifier-first login: Kratos returns just the identifier field,
+    /// then after submit returns the appropriate second-factor step
+    /// (password, passkey, etc.). This is the default login mode in Ory
+    /// Network and has been for some time.
+    case identifierFirst = "identifier_first"
     case unknown
 
     init(from decoder: Decoder) throws {

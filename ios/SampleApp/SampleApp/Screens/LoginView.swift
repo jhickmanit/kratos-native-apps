@@ -9,8 +9,10 @@ struct LoginView: View {
         NavigationStack {
             ScrollView {
                 if let flow {
+                    // Include `identifier_first` so the initial identifier
+                    // field renders; `password` for the second step.
                     UINodeRenderer(ui: flow.ui,
-                                   groups: [.password, .default]) { payload in
+                                   groups: [.identifierFirst, .password, .default]) { payload in
                         submit(payload: payload, flowId: flow.id)
                     }
                 } else if let errorText {
@@ -36,15 +38,13 @@ struct LoginView: View {
     private func submit(payload: [String: String], flowId: String) {
         Task {
             do {
-                let env = try await LoginClient().submitPassword(
-                    flowId: flowId,
-                    identifier: payload["identifier"] ?? "",
-                    password: payload["password"] ?? "",
-                    csrfToken: payload["csrf_token"]
-                )
-                state.onSignedIn(token: env.sessionToken)
-            } catch FlowError.validation(let updatedFlow) {
-                self.flow = updatedFlow
+                let result = try await LoginClient().submit(flowId: flowId, payload: payload)
+                switch result {
+                case .signedIn(let env):
+                    state.onSignedIn(token: env.sessionToken)
+                case .continueFlow(let updatedFlow):
+                    self.flow = updatedFlow
+                }
             } catch {
                 self.errorText = "\(error)"
             }
