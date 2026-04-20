@@ -22,6 +22,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ORY_SDK_URL", "\"${localProps.getProperty("ory.sdk.url", "")}\"")
+        buildConfigField("String", "ORY_PROJECT_API_KEY", "\"${localProps.getProperty("ory.project.api.key", "")}\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -39,6 +40,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
