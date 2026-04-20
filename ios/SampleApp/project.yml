@@ -2,7 +2,7 @@ name: SampleApp
 options:
   bundleIdPrefix: com.ory.kratosnativesamples
   deploymentTarget:
-    iOS: "26.4"
+    iOS: "16.0"
 schemes:
   SampleApp:
     build:
