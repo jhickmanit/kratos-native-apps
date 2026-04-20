@@ -1,0 +1,56 @@
+---
+id: native-settings
+title: Settings (native)
+sidebar_label: Settings
+---
+
+import Tabs from "@theme/Tabs"
+import TabItem from "@theme/TabItem"
+import CodeFromRemote from "@theme/CodeFromRemote"
+
+The settings flow supports password change and trait updates. The flow
+initialization **requires a session token** and may return a 403 if the
+current session doesn't meet the required Authenticator Assurance Level
+(AAL). When that happens, the user needs to re-authenticate.
+
+Settings returns multiple submit buttons — one per group (`profile`,
+`password`). Use per-group submit-label overrides in your renderer so
+they read as "Save profile" and "Change password" instead of generic
+"Submit" text.
+
+<Tabs groupId="mobile">
+<TabItem value="swift" label="Swift (iOS)">
+
+### Client
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/SettingsClient.swift"
+  language="swift"
+/>
+
+### Screen with AAL re-auth handling
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Screens/SettingsView.swift"
+  language="swift"
+/>
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin (Android)">
+
+### Client
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/SettingsClient.kt"
+  language="kotlin"
+/>
+
+### Screen with AAL re-auth handling
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/screens/SettingsScreen.kt"
+  language="kotlin"
+/>
+
+</TabItem>
+</Tabs>

@@ -1,0 +1,63 @@
+---
+id: kotlin-android
+title: Integrate authentication into Kotlin (Android)
+sidebar_label: Kotlin (Android)
+---
+
+This guide walks through integrating Ory Kratos self-service authentication
+into a native Kotlin Android app. The sample at
+[ory/kratos-native-apps](https://github.com/ory/kratos-native-apps)
+backs every code block in this guide — if a snippet here compiles in the
+sample, it compiles in your app.
+
+## What you build
+
+A minimal Jetpack Compose app that supports:
+
+- Password-based login (with identifier-first flow) and registration
+- Account settings (password change, trait update)
+- Session tokens persisted in Android Keystore via
+  `EncryptedSharedPreferences`
+
+Later guides cover Google and Apple native social sign-in.
+
+## How native flows differ from browser flows
+
+Kratos exposes two sets of self-service endpoints: the browser flows that
+rely on cookies and redirects, and the *native* flows (sometimes called the
+API flows) that return JSON and a session token. Native apps almost always
+want the JSON flows:
+
+- No cookie jar, no web view.
+- Responses carry `session_token` that you store yourself.
+- UI state comes back as `ui.nodes` — a schema-driven description of the
+  fields to render. You render those nodes instead of hard-coding forms,
+  which keeps your app in sync with server-side policy changes.
+
+## Gotchas worth knowing up front
+
+These are the non-obvious traps discovered while building the sample.
+
+- **Don't add a cookie jar to OkHttp.** OkHttp's default
+  `CookieJar.NO_COOKIES` is what you want — Kratos detects a `Cookie`
+  header on native flow endpoints and rejects the request.
+- **Concatenate URL paths with query strings literally.** Don't use
+  `HttpUrl.Builder` helpers that percent-encode `?` — a path like
+  `/self-service/login?flow=<id>` must pass through verbatim.
+- **Omit null trait fields from submit bodies.** Configure `Json {
+  explicitNulls = false }` so `kotlinx.serialization` drops nullable
+  fields whose value is `null`. Kratos validates required fields by
+  presence — sending `{"newsletter": null}` is treated as "expected
+  boolean, got null" and fails validation. Swift's `JSONEncoder` omits
+  nil optionals by default; this config makes `kotlinx.serialization`
+  do the same.
+- **Identifier-first login is the default on Ory Network.** The login
+  flow returns two steps: first an identifier-only form, then a password
+  prompt on the next response. Handle the two-step submit with a sealed
+  `LoginStepResult` returned from your login client.
+
+## Next steps
+
+- [Password login](../native/login.mdx)
+- [Registration](../native/registration.mdx)
+- [Settings](../native/settings.mdx)

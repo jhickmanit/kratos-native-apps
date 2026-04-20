@@ -1,0 +1,65 @@
+---
+id: native-registration
+title: Registration (native)
+sidebar_label: Registration
+---
+
+import Tabs from "@theme/Tabs"
+import TabItem from "@theme/TabItem"
+import CodeFromRemote from "@theme/CodeFromRemote"
+
+Registration is a single-step submit with `traits` matching the identity
+schema. With the default Ory Network schema (email + nested name +
+marketing flags), the submit body looks like:
+
+```json
+{
+  "method": "password",
+  "password": "...",
+  "traits": {
+    "email": "me@example.com",
+    "name": {
+      "first": "First",
+      "last": "Last"
+    },
+    "newsletter": false,
+    "enterprise": false
+  }
+}
+```
+
+The `ui.nodes` response exposes each trait with the same names you
+submit back (`traits.email`, `traits.name.first`, etc.).
+
+<Tabs groupId="mobile">
+<TabItem value="swift" label="Swift (iOS)">
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/RegisterClient.swift"
+  language="swift"
+/>
+
+Trait model:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/Models/Session.swift"
+  language="swift"
+/>
+
+</TabItem>
+<TabItem value="kotlin" label="Kotlin (Android)">
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/RegisterClient.kt"
+  language="kotlin"
+/>
+
+Trait model:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/models/Session.kt"
+  language="kotlin"
+/>
+
+</TabItem>
+</Tabs>
