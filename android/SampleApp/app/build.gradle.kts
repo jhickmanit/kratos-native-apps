@@ -45,4 +45,12 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4) {
+        // Exclude broken Espresso on API 36; replaced below with a version that supports it.
+        exclude(group = "androidx.test.espresso", module = "espresso-core")
+    }
+    // espresso-core 3.7.0-alpha04 — keep Compose's Espresso-idling link but with API 36 support.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0-alpha04")
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
