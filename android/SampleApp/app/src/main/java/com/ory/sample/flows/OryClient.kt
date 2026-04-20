@@ -24,7 +24,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class OryClient(
     val baseUrl: String,
     val httpClient: OkHttpClient = OkHttpClient(),
-    val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    val json: Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true   // emit `method = "password"` and similar defaults
+        explicitNulls = false   // omit nullable fields whose value is null,
+                                // matching Swift JSONEncoder's default behavior
+    }
 ) {
     companion object {
         val shared: OryClient by lazy {
