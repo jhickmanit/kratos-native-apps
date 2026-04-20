@@ -24,6 +24,9 @@ final class AppState: ObservableObject {
 
     init(sessionStore: SessionStore = KeychainSession()) {
         self.sessionStore = sessionStore
+        if CommandLine.arguments.contains("-reset-session") {
+            try? sessionStore.clear()
+        }
         if (try? sessionStore.load()) != nil {
             self.screen = .signedIn
         }

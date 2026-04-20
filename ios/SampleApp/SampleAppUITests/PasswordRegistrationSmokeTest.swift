@@ -11,6 +11,7 @@ import XCTest
 final class PasswordRegistrationSmokeTest: XCTestCase {
     func test_register_then_seeHomeScreen() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-reset-session"]
         app.launch()
 
         // Nav to registration
