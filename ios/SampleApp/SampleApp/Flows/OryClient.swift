@@ -11,15 +11,20 @@ final class OryClient: Sendable {
     }
 
     /// Convenience: reads `Secrets.orySdkUrl` at call site.
+    /// Uses a cookie-free URLSession — Kratos native API flows must not carry
+    /// browser cookies or Kratos will reject the request as a browser flow.
     static let shared: OryClient = {
         guard let url = URL(string: Secrets.orySdkUrl), !Secrets.orySdkUrl.isEmpty else {
             fatalError("ORY_SDK_URL not set in .env — run scripts/generate-secrets.sh")
         }
-        return OryClient(baseURL: url)
+        let config = URLSessionConfiguration.ephemeral
+        config.httpCookieAcceptPolicy = .never
+        config.httpShouldSetCookies = false
+        return OryClient(baseURL: url, session: URLSession(configuration: config))
     }()
 
     func get<T: Decodable>(_ path: String, sessionToken: String? = nil) async throws -> T {
-        var request = URLRequest(url: baseURL.appendingPathComponent(path))
+        var request = URLRequest(url: url(for: path))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let t = sessionToken {
             request.setValue(t, forHTTPHeaderField: "X-Session-Token")
@@ -32,7 +37,7 @@ final class OryClient: Sendable {
         body: Body,
         sessionToken: String? = nil
     ) async throws -> T {
-        var request = URLRequest(url: baseURL.appendingPathComponent(path))
+        var request = URLRequest(url: url(for: path))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -41,6 +46,19 @@ final class OryClient: Sendable {
         }
         request.httpBody = try JSONEncoder.kratos.encode(body)
         return try await send(request)
+    }
+
+    /// Build a URL from a path that may include a query string.
+    /// Uses string concatenation rather than appendingPathComponent so that
+    /// query parameters (e.g. `?flow=<id>`) are preserved without percent-encoding.
+    private func url(for path: String) -> URL {
+        let base = baseURL.absoluteString.hasSuffix("/")
+            ? String(baseURL.absoluteString.dropLast())
+            : baseURL.absoluteString
+        let suffix = path.hasPrefix("/") ? path : "/\(path)"
+        // Force-unwrap is safe: baseURL is validated at init and path is
+        // a programmer-controlled string literal.
+        return URL(string: base + suffix)!
     }
 
     private func send<T: Decodable>(_ request: URLRequest) async throws -> T {
