@@ -7,21 +7,55 @@ on:
     branches: [main]
 
 jobs:
-  build:
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - name: Write .env from secrets
+      - name: Write .env
         env:
           ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
+          ORY_PROJECT_API_KEY: ${{ secrets.ORY_PROJECT_API_KEY }}
         run: |
           cat > .env <<EOF
-          ORY_SDK_URL=$ORY_SDK_URL
+          ORY_SDK_URL=${ORY_SDK_URL}
+          ORY_PROJECT_API_KEY=${ORY_PROJECT_API_KEY}
           EOF
       - name: Generate secrets
         run: ./scripts/generate-secrets.sh
-      - name: Build + test
+      - name: Assemble + unit tests
         working-directory: android/SampleApp
         run: ./gradlew assembleDebug test --console=plain
+
+  instrumented:
+    # Instrumented tests require an emulator — expensive. Only on main pushes.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Write .env
+        env:
+          ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
+          ORY_PROJECT_API_KEY: ${{ secrets.ORY_PROJECT_API_KEY }}
+        run: |
+          cat > .env <<EOF
+          ORY_SDK_URL=${ORY_SDK_URL}
+          ORY_PROJECT_API_KEY=${ORY_PROJECT_API_KEY}
+          EOF
+      - name: Generate secrets
+        run: ./scripts/generate-secrets.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          working-directory: android/SampleApp
+          script: ./gradlew connectedAndroidTest --console=plain
