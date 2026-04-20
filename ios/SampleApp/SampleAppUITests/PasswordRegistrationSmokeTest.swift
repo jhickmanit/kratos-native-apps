@@ -47,7 +47,7 @@ final class PasswordRegistrationSmokeTest: XCTestCase {
         // UINodeRenderer renders submit with attrs.label?.text ?? "Submit".
         // The dev project returns no label for the method submit node, so the
         // button is titled "Submit". Try a broader candidate list defensively.
-        let candidates = ["Submit", "Sign up", "Register", "Continue"]
+        let candidates = ["Create account", "Submit", "Sign up", "Register", "Continue"]
         var tapped = false
         for label in candidates {
             if app.buttons[label].exists {

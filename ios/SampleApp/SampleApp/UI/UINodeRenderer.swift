@@ -2,10 +2,26 @@ import SwiftUI
 
 /// Renders a Kratos flow's `ui.nodes`, filtered to the given groups, and
 /// reports the collected field values on submit.
+///
+/// Screens can supply `submitLabels` to override the generic "Submit"
+/// button text per group — e.g. `[.password: "Change password"]`. Kratos
+/// doesn't send meaningful labels for submit nodes on Ory Network
+/// projects, so the screen is the best place to know what the button does.
 struct UINodeRenderer: View {
     let ui: UiContainer
     let groups: Set<UiNodeGroup>
+    let submitLabels: [UiNodeGroup: String]
     let onSubmit: ([String: String]) -> Void
+
+    init(ui: UiContainer,
+         groups: Set<UiNodeGroup>,
+         submitLabels: [UiNodeGroup: String] = [:],
+         onSubmit: @escaping ([String: String]) -> Void) {
+        self.ui = ui
+        self.groups = groups
+        self.submitLabels = submitLabels
+        self.onSubmit = onSubmit
+    }
 
     @State private var values: [String: String] = [:]
 
@@ -50,12 +66,10 @@ struct UINodeRenderer: View {
         case "hidden":
             EmptyView()
         case "submit":
-            // Submit labels are context-specific ("Sign in", "Save profile",
-            // etc.). Kratos doesn't send `label.text` for submit nodes on
-            // this project, and humanized node names come out weird
-            // (`method` → "Method"). Fall back to a generic "Submit" —
-            // screens that need a better label can provide it later.
-            Button(attrs.label?.text ?? "Submit") {
+            // Label precedence: screen-provided override (by group) wins,
+            // then Kratos's `label.text` (Ory Network projects rarely send
+            // one for submit nodes), then a generic "Submit" fallback.
+            Button(submitLabels[node.group] ?? attrs.label?.text ?? "Submit") {
                 onSubmit(submitPayload(triggeredBy: attrs))
             }
             .buttonStyle(.borderedProminent)

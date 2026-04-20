@@ -11,8 +11,14 @@ struct LoginView: View {
                 if let flow {
                     // Include `identifier_first` so the initial identifier
                     // field renders; `password` for the second step.
-                    UINodeRenderer(ui: flow.ui,
-                                   groups: [.identifierFirst, .password, .default]) { payload in
+                    UINodeRenderer(
+                        ui: flow.ui,
+                        groups: [.identifierFirst, .password, .default],
+                        submitLabels: [
+                            .identifierFirst: "Continue",
+                            .password: "Sign in"
+                        ]
+                    ) { payload in
                         submit(payload: payload, flowId: flow.id)
                     }
                 } else if let errorText {

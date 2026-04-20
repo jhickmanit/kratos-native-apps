@@ -13,8 +13,14 @@ struct SettingsView: View {
                     Text("Re-authentication required. Sign out and sign back in to continue.")
                         .padding()
                 } else if let flow {
-                    UINodeRenderer(ui: flow.ui,
-                                   groups: [.password, .profile, .default]) { payload in
+                    UINodeRenderer(
+                        ui: flow.ui,
+                        groups: [.password, .profile, .default],
+                        submitLabels: [
+                            .profile: "Save profile",
+                            .password: "Change password"
+                        ]
+                    ) { payload in
                         submit(payload: payload, flowId: flow.id)
                     }
                 } else if let errorText {

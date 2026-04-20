@@ -9,8 +9,11 @@ struct RegisterView: View {
         NavigationStack {
             ScrollView {
                 if let flow {
-                    UINodeRenderer(ui: flow.ui,
-                                   groups: [.password, .profile, .default]) { payload in
+                    UINodeRenderer(
+                        ui: flow.ui,
+                        groups: [.password, .profile, .default],
+                        submitLabels: [.password: "Create account"]
+                    ) { payload in
                         submit(payload: payload, flowId: flow.id)
                     }
                 } else if let errorText {
