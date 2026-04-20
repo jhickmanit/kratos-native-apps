@@ -2,7 +2,7 @@ name: SampleApp
 options:
   bundleIdPrefix: com.ory.kratosnativesamples
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "26.4"
 schemes:
   SampleApp:
     build:
@@ -49,7 +49,11 @@ targets:
   SampleAppTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [SampleAppTests]
+    sources:
+      - SampleAppTests
+    resources:
+      - path: SampleAppTests/Fixtures
+        type: folder
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
