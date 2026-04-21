@@ -9,33 +9,50 @@ on:
 jobs:
   build:
     runs-on: macos-14
+    env:
+      ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
+      ORY_PROJECT_API_KEY: ${{ secrets.ORY_PROJECT_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Write .env from secrets
-        env:
-          ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
-          ORY_PROJECT_API_KEY: ${{ secrets.ORY_PROJECT_API_KEY }}
+      - name: Write .env
         run: |
           cat > .env <<EOF
-          ORY_SDK_URL=$ORY_SDK_URL
-          ORY_PROJECT_API_KEY=$ORY_PROJECT_API_KEY
+          ORY_SDK_URL=${ORY_SDK_URL}
+          ORY_PROJECT_API_KEY=${ORY_PROJECT_API_KEY}
           EOF
       - name: Generate secrets
         run: ./scripts/generate-secrets.sh
       - name: Generate Xcode project
         working-directory: ios/SampleApp
         run: xcodegen generate
-      - name: Build
+      - name: Pick a simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-7]' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "Using simulator: $UDID"
+      - name: Build for testing
         run: |
           xcodebuild -project ios/SampleApp/SampleApp.xcodeproj \
             -scheme SampleApp \
-            -destination 'platform=iOS Simulator,name=iPhone 15' \
-            build
-      - name: Unit tests
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            build-for-testing
+      - name: Unit + integration tests
         run: |
-          xcodebuild test -project ios/SampleApp/SampleApp.xcodeproj \
-            -scheme SampleApp \
-            -destination 'platform=iOS Simulator,name=iPhone 15' \
-            -only-testing:SampleAppTests
+          XCTESTRUN=$(find ~/Library/Developer/Xcode/DerivedData/SampleApp-*/Build/Products \
+            -name "SampleApp_iphonesimulator*-arm64.xctestrun" -not -name "*x86_64*" | head -1)
+          xcodebuild -xctestrun "$XCTESTRUN" \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:SampleAppTests \
+            test-without-building
+      - name: UI smoke test
+        run: |
+          XCTESTRUN=$(find ~/Library/Developer/Xcode/DerivedData/SampleApp-*/Build/Products \
+            -name "SampleApp_iphonesimulator*-arm64.xctestrun" -not -name "*x86_64*" | head -1)
+          xcodebuild -xctestrun "$XCTESTRUN" \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:SampleAppUITests \
+            test-without-building

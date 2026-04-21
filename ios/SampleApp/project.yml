@@ -16,6 +16,7 @@ schemes:
       config: Debug
       targets:
         - SampleAppTests
+        - SampleAppUITests
     profile:
       config: Release
     analyze:
@@ -31,7 +32,10 @@ targets:
   SampleApp:
     type: application
     platform: iOS
-    sources: [SampleApp]
+    sources:
+      - path: SampleApp
+        excludes:
+          - "*.generated"
     info:
       path: SampleApp/Info.plist
       properties:
@@ -42,11 +46,15 @@ targets:
           REPO_ROOT="$SRCROOT/../.."
           "$REPO_ROOT/scripts/generate-secrets.sh" || echo "warning: generate-secrets.sh failed (is .env present?)"
         outputFiles:
-          - $(SRCROOT)/SampleApp/Secrets.swift.generated
+          - $(SRCROOT)/SampleApp/Secrets.swift
   SampleAppTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [SampleAppTests]
+    sources:
+      - SampleAppTests
+    resources:
+      - path: SampleAppTests/Fixtures
+        type: folder
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

@@ -1,6 +1,7 @@
 # Env / secrets
 .env
 .env.local
+ios/SampleApp/SampleApp/Secrets.swift
 ios/SampleApp/SampleApp/Secrets.swift.generated
 android/SampleApp/local.properties
 android/SampleApp/app/src/main/res/values/secrets.xml
