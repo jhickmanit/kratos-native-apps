@@ -8,9 +8,9 @@ import Tabs from "@theme/Tabs"
 import TabItem from "@theme/TabItem"
 import CodeFromRemote from "@theme/CodeFromRemote"
 
-Registration follows the same two-step pattern as login, with the submit
-payload carrying `traits` matching the identity schema. With the default
-Ory Network schema, the submit body looks like:
+Registration is a single-step submit with `traits` matching the identity
+schema. With the default Ory Network schema (email + nested name +
+marketing flags), the submit body looks like:
 
 ```json
 {
@@ -21,14 +21,15 @@ Ory Network schema, the submit body looks like:
     "name": {
       "first": "First",
       "last": "Last"
-    }
+    },
+    "newsletter": false,
+    "enterprise": false
   }
 }
 ```
 
-Kratos derives the required fields from the schema, and the `ui.nodes`
-response exposes them with the node names you submit back — so
-`traits.email`, `traits.name.first`, etc.
+The `ui.nodes` response exposes each trait with the same names you
+submit back (`traits.email`, `traits.name.first`, etc.).
 
 <Tabs groupId="mobile">
 <TabItem value="swift" label="Swift (iOS)">
@@ -38,7 +39,7 @@ response exposes them with the node names you submit back — so
   language="swift"
 />
 
-The trait model mirrors the schema shape exactly:
+Trait model:
 
 <CodeFromRemote
   url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/Models/Session.swift"
@@ -48,7 +49,17 @@ The trait model mirrors the schema shape exactly:
 </TabItem>
 <TabItem value="kotlin" label="Kotlin (Android)">
 
-Android coverage ships in Plan C.
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/RegisterClient.kt"
+  language="kotlin"
+/>
+
+Trait model:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/models/Session.kt"
+  language="kotlin"
+/>
 
 </TabItem>
 </Tabs>

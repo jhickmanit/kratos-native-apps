@@ -8,16 +8,22 @@ import Tabs from "@theme/Tabs"
 import TabItem from "@theme/TabItem"
 import CodeFromRemote from "@theme/CodeFromRemote"
 
-Password login on native apps uses Kratos's JSON self-service endpoints. The
-flow has two steps:
+Password login on native apps uses Kratos's JSON self-service endpoints.
+Ory Network defaults to **identifier-first** login — the flow has two
+steps:
 
 1. **Initialize** a login flow via `GET /self-service/login/api`. Kratos
-   responds with a `Flow` object containing `ui.nodes` — the fields to
-   render.
-2. **Submit** `identifier` + `password` to `POST /self-service/login?flow=<id>`.
-   On success Kratos returns a `session_token` you persist yourself. On
-   validation errors the same flow object is returned with per-field
-   `messages` populated; the app re-renders it.
+   responds with a `Flow` object containing `ui.nodes` for the identifier
+   step (typically just an email/username field).
+2. **First submit** sends `method=identifier_first` + the identifier.
+   Kratos returns HTTP 400 with an updated flow containing the password
+   field — 400 here is a step transition, not a failure.
+3. **Second submit** sends `method=password` + identifier + password.
+   On success Kratos returns a `session_token` you persist yourself.
+
+Implement the two steps with a single generic submit function that
+returns a sealed result — either the session envelope or the next flow
+to re-render.
 
 <Tabs groupId="mobile">
 <TabItem value="swift" label="Swift (iOS)">
@@ -31,20 +37,12 @@ flow has two steps:
 
 ### HTTP wrapper
 
-The `OryClient` wraps `URLSession` with JSON encoding/decoding and Kratos-aware
-error mapping — in particular, it turns a 400 carrying a flow into a
-`FlowError.validation(flow)` the screen can re-render.
-
 <CodeFromRemote
   url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/OryClient.swift"
   language="swift"
 />
 
 ### Rendering the `ui.nodes` response
-
-The renderer filters nodes by group so the login screen shows only
-`password` + `default` fields. Each `input` node becomes a text or secure
-field; per-node validation messages render inline.
 
 <CodeFromRemote
   url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/UI/UINodeRenderer.swift"
@@ -61,7 +59,33 @@ field; per-node validation messages render inline.
 </TabItem>
 <TabItem value="kotlin" label="Kotlin (Android)">
 
-Android coverage ships in the Kotlin/Android plan (Plan C).
+### Flow initialization and submit
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/LoginClient.kt"
+  language="kotlin"
+/>
+
+### HTTP wrapper
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/OryClient.kt"
+  language="kotlin"
+/>
+
+### Rendering the `ui.nodes` response
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/ui/UiNodeRenderer.kt"
+  language="kotlin"
+/>
+
+### Storing the session token
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/session/KeystoreSession.kt"
+  language="kotlin"
+/>
 
 </TabItem>
 </Tabs>

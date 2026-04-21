@@ -11,10 +11,12 @@ import CodeFromRemote from "@theme/CodeFromRemote"
 The settings flow supports password change and trait updates. The flow
 initialization **requires a session token** and may return a 403 if the
 current session doesn't meet the required Authenticator Assurance Level
-(AAL). When that happens you need to re-authenticate and retry.
+(AAL). When that happens, the user needs to re-authenticate.
 
-The Ory Network dev projects typically require AAL2 for settings changes
-by default — so expect to handle this case.
+Settings returns multiple submit buttons — one per group (`profile`,
+`password`). Use per-group submit-label overrides in your renderer so
+they read as "Save profile" and "Change password" instead of generic
+"Submit" text.
 
 <Tabs groupId="mobile">
 <TabItem value="swift" label="Swift (iOS)">
@@ -36,7 +38,19 @@ by default — so expect to handle this case.
 </TabItem>
 <TabItem value="kotlin" label="Kotlin (Android)">
 
-Android coverage ships in Plan C.
+### Client
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/SettingsClient.kt"
+  language="kotlin"
+/>
+
+### Screen with AAL re-auth handling
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/screens/SettingsScreen.kt"
+  language="kotlin"
+/>
 
 </TabItem>
 </Tabs>
