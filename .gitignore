@@ -16,6 +16,7 @@ ios/SampleApp/SampleApp.xcodeproj/
 ios/SampleApp/SampleApp.xcworkspace/
 ios/SampleApp/.swiftpm/
 ios/SampleApp/DerivedData/
+.spm-cache/
 
 # Android / Gradle
 android/SampleApp/.gradle/
