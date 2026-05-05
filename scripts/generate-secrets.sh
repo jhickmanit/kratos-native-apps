@@ -23,6 +23,7 @@ enum Secrets {
     static let orySdkUrl = "${ORY_SDK_URL:-}"
     static let oryProjectApiKey = "${ORY_PROJECT_API_KEY:-}"
     static let googleIosClientId = "${GOOGLE_IOS_CLIENT_ID:-}"
+    static let googleReversedClientId = "${GOOGLE_REVERSED_CLIENT_ID:-}"
     static let appleClientId = "${APPLE_CLIENT_ID:-}"
 }
 EOF

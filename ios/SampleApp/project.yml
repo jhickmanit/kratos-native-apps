@@ -1,4 +1,8 @@
 name: SampleApp
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    exactVersion: 9.0.0
 options:
   bundleIdPrefix: com.ory.kratosnativesamples
   deploymentTarget:
@@ -40,6 +44,15 @@ targets:
       path: SampleApp/Info.plist
       properties:
         UILaunchScreen: {}
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - $(GOOGLE_REVERSED_CLIENT_ID)
+    settings:
+      base:
+        GOOGLE_REVERSED_CLIENT_ID: ${GOOGLE_REVERSED_CLIENT_ID}
+    dependencies:
+      - package: GoogleSignIn
+        product: GoogleSignIn
     preBuildScripts:
       - name: Generate Secrets
         script: |
