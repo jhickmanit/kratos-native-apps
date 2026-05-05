@@ -12,6 +12,8 @@ jobs:
     env:
       ORY_SDK_URL: ${{ secrets.ORY_SDK_URL }}
       ORY_PROJECT_API_KEY: ${{ secrets.ORY_PROJECT_API_KEY }}
+      GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+      GOOGLE_REVERSED_CLIENT_ID: ${{ secrets.GOOGLE_REVERSED_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -21,12 +23,22 @@ jobs:
           cat > .env <<EOF
           ORY_SDK_URL=${ORY_SDK_URL}
           ORY_PROJECT_API_KEY=${ORY_PROJECT_API_KEY}
+          GOOGLE_IOS_CLIENT_ID=${GOOGLE_IOS_CLIENT_ID}
+          GOOGLE_REVERSED_CLIENT_ID=${GOOGLE_REVERSED_CLIENT_ID}
           EOF
       - name: Generate secrets
         run: ./scripts/generate-secrets.sh
       - name: Generate Xcode project
         working-directory: ios/SampleApp
         run: xcodegen generate
+      - name: Cache SPM
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/SampleApp-*/SourcePackages
+          key: spm-${{ hashFiles('ios/SampleApp/project.yml') }}
+      - name: Resolve SPM dependencies
+        working-directory: ios/SampleApp
+        run: xcodebuild -resolvePackageDependencies -project SampleApp.xcodeproj -scheme SampleApp
       - name: Pick a simulator
         id: sim
         run: |
