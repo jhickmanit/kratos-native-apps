@@ -1,0 +1,138 @@
+---
+id: native-social-google
+title: Google native social sign-in
+sidebar_label: Sign in with Google
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import CodeFromRemote from '@theme/CodeFromRemote';
+
+Google's native iOS and Android SDKs return a signed `id_token` JWT after
+the user picks an account. Submit that JWT to Kratos's OIDC strategy on
+the login or registration flow and Kratos verifies the signature, maps
+the claims to your identity schema via Jsonnet, and returns a session
+token.
+
+This page covers iOS only as of this writing; the Android tab will be
+filled in alongside Plan E. Source: <a href="https://github.com/ory/kratos-native-apps">ory/kratos-native-apps</a>.
+
+## Setup
+
+### 1. GCP iOS OAuth client
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/scripts/setup-google-provider.md"
+/>
+
+### 2. Add the Google provider to Ory
+
+```bash
+./scripts/bootstrap-dev-project.sh google
+```
+
+This script base64-encodes the Jsonnet mapper below and patches your
+project's OIDC providers list with the `google` provider configured to
+the iOS client ID.
+
+### 3. Jsonnet claims → traits mapper
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/scripts/oidc-mapper-google.jsonnet"
+/>
+
+The mapper extracts `email`, `given_name` (→ `traits.name.first`),
+`family_name` (→ `traits.name.last`), and writes the verified email
+address back to Kratos so the user doesn't need to verify it again.
+
+## Sign in flow
+
+<Tabs groupId="platform">
+<TabItem value="ios" label="Swift (iOS)">
+
+The auth-layer client wraps the Google SDK behind a stub-able protocol so
+unit tests don't drive the account chooser:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/GoogleTokenProvider.swift"
+/>
+
+The nonce is generated as a single value and used in two places — Google
+sees the SHA-256 hex; Kratos's `id_token_nonce` field receives the same
+value:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/Nonce.swift"
+/>
+
+The `GoogleSignInClient` puts it together. `submitToLogin` returns either
+a session (existing user with linked Google) or a continuation flow
+(missing-trait recovery on first signup):
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/GoogleSignInClient.swift"
+/>
+
+The "Continue with Google" button view is the only UI piece needed:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Screens/GoogleSignInButton.swift"
+/>
+
+Drop it above the password / identifier-first DSL on both your login and
+registration screens.
+
+</TabItem>
+<TabItem value="android" label="Kotlin (Android)">
+
+The Android equivalent is covered in Plan E (forthcoming).
+
+</TabItem>
+</Tabs>
+
+## Account linking
+
+Once a user is signed in, the settings flow can link or unlink their
+Google account. The wire format is the same OIDC submit, but with a
+`link` (or `unlink`) field instead of `provider`:
+
+<Tabs groupId="platform">
+<TabItem value="ios" label="Swift (iOS)">
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/SettingsClient.swift"
+/>
+
+</TabItem>
+</Tabs>
+
+## Common traps
+
+These are real failure modes seen on customer support threads — the
+sample demonstrates the correct pattern, and the docs call out the trap
+explicitly so readers don't re-discover it.
+
+1. **Nonce hash inconsistency.** The value submitted as `id_token_nonce`
+   must be the EXACT value Google saw — i.e. the SHA-256 hex of the raw
+   UUID, not the raw UUID itself. Kratos compares byte-for-byte. The
+   `RawNonce` helper bundles both halves into one value to make the
+   wrong choice impossible.
+2. **Wrong provider id.** Submitting to a "web" Google provider config
+   with a token issued for the iOS OAuth client returns an audience
+   error. Either the iOS client must be the provider's `client_id`, or
+   it must be in the provider's `additional_id_token_audiences`.
+3. **Bundle ID as audience.** Google iOS SDK issues tokens with
+   `aud = <iOS OAuth client id>`, never the bundle id. Adding the bundle
+   id to `additional_id_token_audiences` does nothing but looks like it
+   should.
+4. **Missing-trait recovery.** First-time registration with a schema
+   requiring a trait the id_token doesn't provide surfaces as a
+   flow-with-nodes (HTTP 400 mapped to `FlowError.validation` →
+   `OIDCStepResult.continueFlow`), not an error. Re-render the form,
+   collect the missing trait, resubmit with `traits` populated.
+
+## Manual test checklist
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/docs/native/social-google-manual-test.md"
+/>
