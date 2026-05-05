@@ -9,18 +9,27 @@ struct LoginView: View {
         NavigationStack {
             ScrollView {
                 if let flow {
-                    // Include `identifier_first` so the initial identifier
-                    // field renders; `password` for the second step.
-                    UINodeRenderer(
-                        ui: flow.ui,
-                        groups: [.identifierFirst, .password, .default],
-                        submitLabels: [
-                            .identifierFirst: "Continue",
-                            .password: "Sign in"
-                        ]
-                    ) { payload in
-                        submit(payload: payload, flowId: flow.id)
+                    VStack(alignment: .leading, spacing: 16) {
+                        GoogleSignInButton(
+                            mode: .login(flowId: flow.id),
+                            onSignedIn: { token in state.onSignedIn(token: token) },
+                            onContinue: { updated in self.flow = updated }
+                        )
+                        Divider()
+                        // Include `identifier_first` so the initial identifier
+                        // field renders; `password` for the second step.
+                        UINodeRenderer(
+                            ui: flow.ui,
+                            groups: [.identifierFirst, .password, .default],
+                            submitLabels: [
+                                .identifierFirst: "Continue",
+                                .password: "Sign in"
+                            ]
+                        ) { payload in
+                            submit(payload: payload, flowId: flow.id)
+                        }
                     }
+                    .padding(.horizontal)
                 } else if let errorText {
                     Text(errorText).foregroundStyle(.red).padding()
                 } else {

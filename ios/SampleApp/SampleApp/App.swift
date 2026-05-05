@@ -1,4 +1,5 @@
 import SwiftUI
+import GoogleSignIn
 
 @main
 struct SampleApp: App {
@@ -6,7 +7,11 @@ struct SampleApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView().environmentObject(state)
+            RootView()
+                .environmentObject(state)
+                .onOpenURL { url in
+                    GIDSignIn.sharedInstance.handle(url)
+                }
         }
     }
 }
