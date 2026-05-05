@@ -1,27 +1,39 @@
 import Foundation
+import os
 @testable import SampleApp
 
 /// Captures the path + JSON body of the last `post(...)` call so wire-format
 /// tests can assert without a real network round-trip. Returns whatever
 /// fixture response the test pre-loads.
+///
+/// `@unchecked Sendable` because `Error` (in the response queue) is a
+/// non-Sendable existential in Swift 6. All mutable state is protected by
+/// `OSAllocatedUnfairLock`, which is safe to use from async contexts (it
+/// does not suspend the caller, unlike NSLock).
 final class RecordingOryClient: OryClient, @unchecked Sendable {
-    private let lock = NSLock()
-    private var _lastPath: String?
-    private var _lastBodyJSON: [String: Any]?
-    private var responseQueue: [Result<Data, Error>] = []
+    private struct State: @unchecked Sendable {
+        var lastPath: String?
+        var lastBodyData: Data?
+        var responseQueue: [Result<Data, Error>] = []
+    }
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
-    var lastPath: String? { lock.lock(); defer { lock.unlock() }; return _lastPath }
-    var lastBodyJSON: [String: Any]? { lock.lock(); defer { lock.unlock() }; return _lastBodyJSON }
+    var lastPath: String? { state.withLock { $0.lastPath } }
+    /// Deserializes the last recorded request body on-demand.
+    var lastBodyJSON: [String: Any]? {
+        guard let data = state.withLock({ $0.lastBodyData }) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
 
     /// Preload a JSON-encoded success response for the next `post(...)`.
     func enqueueSuccess(_ json: [String: Any]) {
         let data = try! JSONSerialization.data(withJSONObject: json)
-        lock.lock(); responseQueue.append(.success(data)); lock.unlock()
+        state.withLock { $0.responseQueue.append(.success(data)) }
     }
 
     /// Preload an error for the next `post(...)`.
     func enqueueFailure(_ error: Error) {
-        lock.lock(); responseQueue.append(.failure(error)); lock.unlock()
+        state.withLock { $0.responseQueue.append(.failure(error)) }
     }
 
     init() {
@@ -32,12 +44,11 @@ final class RecordingOryClient: OryClient, @unchecked Sendable {
         _ path: String, body: Body, sessionToken: String? = nil
     ) async throws -> T {
         let bodyData = try JSONEncoder.kratos.encode(body)
-        let bodyJSON = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
-        lock.lock()
-        _lastPath = path
-        _lastBodyJSON = bodyJSON
-        let next = responseQueue.isEmpty ? nil : responseQueue.removeFirst()
-        lock.unlock()
+        let next: Result<Data, Error>? = state.withLock { s in
+            s.lastPath = path
+            s.lastBodyData = bodyData
+            return s.responseQueue.isEmpty ? nil : s.responseQueue.removeFirst()
+        }
         switch next {
         case .success(let data): return try JSONDecoder.kratos.decode(T.self, from: data)
         case .failure(let err):  throw err
