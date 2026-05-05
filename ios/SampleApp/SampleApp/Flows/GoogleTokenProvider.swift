@@ -13,6 +13,7 @@ struct GoogleIDToken: Sendable, Equatable {
 /// Production code paths use `GIDSignIn`. Tests inject a stub so the
 /// account-chooser UI doesn't appear.
 protocol GoogleTokenProvider: Sendable {
+    @MainActor
     func requestIDToken(presenter: UIViewController?, nonce: RawNonce) async throws -> GoogleIDToken
 }
 
