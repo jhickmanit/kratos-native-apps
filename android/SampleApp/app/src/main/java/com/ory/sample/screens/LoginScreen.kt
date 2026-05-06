@@ -52,21 +52,28 @@ fun LoginScreen(state: AppState) {
         ) {
             val currentFlow = flow
             when {
-                currentFlow != null -> UiNodeRenderer(
-                    ui = currentFlow.ui,
-                    groups = setOf(UiNodeGroup.IDENTIFIER_FIRST, UiNodeGroup.PASSWORD, UiNodeGroup.DEFAULT),
-                    submitLabels = mapOf(
-                        UiNodeGroup.IDENTIFIER_FIRST to "Continue",
-                        UiNodeGroup.PASSWORD to "Sign in"
+                currentFlow != null -> Column {
+                    GoogleSignInButton(
+                        mode = GoogleSignInMode.Login(currentFlow.id),
+                        onSignedIn = { state.onSignedIn(it) },
+                        onContinue = { flow = it }
                     )
-                ) { payload ->
-                    scope.launch {
-                        try {
-                            when (val r = LoginClient().submit(currentFlow.id, payload)) {
-                                is LoginStepResult.SignedIn -> state.onSignedIn(r.envelope.sessionToken)
-                                is LoginStepResult.ContinueFlow -> flow = r.flow
-                            }
-                        } catch (t: Throwable) { errorText = t.toString() }
+                    UiNodeRenderer(
+                        ui = currentFlow.ui,
+                        groups = setOf(UiNodeGroup.IDENTIFIER_FIRST, UiNodeGroup.PASSWORD, UiNodeGroup.DEFAULT),
+                        submitLabels = mapOf(
+                            UiNodeGroup.IDENTIFIER_FIRST to "Continue",
+                            UiNodeGroup.PASSWORD to "Sign in"
+                        )
+                    ) { payload ->
+                        scope.launch {
+                            try {
+                                when (val r = LoginClient().submit(currentFlow.id, payload)) {
+                                    is LoginStepResult.SignedIn -> state.onSignedIn(r.envelope.sessionToken)
+                                    is LoginStepResult.ContinueFlow -> flow = r.flow
+                                }
+                            } catch (t: Throwable) { errorText = t.toString() }
+                        }
                     }
                 }
                 errorText != null -> Text(errorText!!)

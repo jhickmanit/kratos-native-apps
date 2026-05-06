@@ -54,3 +54,43 @@ Google issues id_tokens with `aud = <iOS client ID>`. Either:
 - the iOS client ID appears in `additional_id_token_audiences`.
 
 The bundle ID is **not** an audience; do not put it in either field.
+
+---
+
+## Android (Plan E) — additions
+
+Android Credential Manager issues id_tokens with `aud = <Web client ID>` (NOT the Android client ID). The Android OAuth client (package + SHA-1) only authorizes the app to call Play services; it doesn't appear as a JWT audience.
+
+So the Android setup adds two things to the existing iOS-flavored setup:
+
+### 1. Android OAuth client in GCP
+
+1. Console → Credentials → Create credentials → OAuth client ID → **Android**
+2. Package: `com.ory.sample`
+3. SHA-1: from your debug keystore:
+   ```bash
+   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
+   ```
+4. Save.
+
+### 2. Web OAuth client in GCP
+
+1. Console → Credentials → Create credentials → OAuth client ID → **Web application**
+2. Name: `Kratos native sample (Web — for Android)`
+3. Authorized origins / redirect URIs: leave empty
+4. Save. Copy the **Client ID** (looks like `<digits>-<hash>.apps.googleusercontent.com`).
+
+### 3. Add Web client ID to the Ory provider's audiences
+
+1. Open https://console.ory.sh/projects/be991127-3dc3-4fcf-a097-9d755dc9da42/social-signin
+2. Click into the existing `google-fF5CRZOG` provider
+3. **Additional id_token audiences** → add the Web client ID from step 2
+4. Save.
+
+### 4. Update `.env`
+
+```
+GOOGLE_WEB_CLIENT_ID=<digits>-<hash>.apps.googleusercontent.com
+```
+
+Then `./scripts/generate-secrets.sh` so `local.properties` picks it up.

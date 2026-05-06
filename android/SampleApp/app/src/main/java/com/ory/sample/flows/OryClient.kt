@@ -21,7 +21,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * concatenated literally to [baseUrl]. Do NOT use URL builders — they
  * percent-encode `?` which breaks Kratos routing.
  */
-class OryClient(
+open class OryClient(
     val baseUrl: String,
     val httpClient: OkHttpClient = OkHttpClient(),
     val json: Json = Json {
@@ -58,7 +58,7 @@ class OryClient(
     }
 
     // PUBLIC so inline reified callers can see it.
-    suspend fun sendString(
+    open suspend fun sendString(
         method: String,
         path: String,
         bodyJson: String?,
