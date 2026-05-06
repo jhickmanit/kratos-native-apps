@@ -75,3 +75,43 @@ Restore the iOS client ID afterwards.
 submit `token.nonce.raw` instead of `token.nonce.sha256Hex`. Expect:
 Kratos returns "The supplied nonce does not match the nonce from the
 id_token". Revert the change.
+
+---
+
+## Android (Plan E) — same scenarios
+
+Prerequisites:
+- All of the iOS prerequisites above PLUS:
+- Android OAuth client + Web OAuth client both created in GCP (see `scripts/setup-google-provider.md` Android section)
+- `.env` has `GOOGLE_WEB_CLIENT_ID`
+- `./scripts/generate-secrets.sh` has run, populating `local.properties`
+- Emulator (API 28+) or physical device with Google Play services installed
+- A Google account on the device that is NOT in the Ory project's identities
+
+### A1. Fresh signup (Android)
+
+1. From Android Studio, run the app on emulator/device.
+2. On the Sign in screen, tap **Continue with Google**.
+3. Pick the test account in the system chooser.
+4. Expect: signed-in home screen with email + first/last name.
+
+**Verify in Ory Console:** identity has `traits.email`, `traits.name.first`, `traits.name.last` populated by the Jsonnet mapper.
+
+### A2. Sign-out + sign-in (existing)
+
+Same as iOS scenario 2.
+
+### A3. Password account → link Google
+
+1. Register a password identity via the Sign-up screen.
+2. Sign in. Open Settings.
+3. Tap **Link Google**. Pick the test account. Expect: "Google linked."
+4. Sign out. Tap **Continue with Google**. Pick the same account. Expect: signed in as the original password identity.
+
+### A4. Unlink Google
+
+Same as iOS scenario 5.
+
+### A5. Wrong audience trap (negative)
+
+Temporarily change `GOOGLE_WEB_CLIENT_ID` in `.env` to something invalid, regenerate secrets, reinstall the app, and tap **Continue with Google**. Expect: a Kratos rejection (audience mismatch). Restore the correct value afterwards.
