@@ -44,3 +44,13 @@ EOF
 
 echo "wrote $SWIFT_OUT"
 echo "wrote $PROPS_OUT"
+
+# When invoked from a developer's shell (not the Xcode preBuildScript), also
+# regenerate the .xcodeproj so XcodeGen's `${GOOGLE_REVERSED_CLIENT_ID}`
+# substitution picks up the values we just sourced. Skip when called from the
+# Xcode preBuildScript (where SCRIPT_INPUT_FILE_COUNT or similar is set) —
+# regenerating the project mid-build would invalidate the in-flight build.
+if [[ -z "${SCRIPT_INPUT_FILE_COUNT:-}" ]] && command -v xcodegen >/dev/null 2>&1; then
+  echo "regenerating Xcode project (so URL scheme picks up GOOGLE_REVERSED_CLIENT_ID)..."
+  (cd "$REPO_ROOT/ios/SampleApp" && xcodegen generate)
+fi
