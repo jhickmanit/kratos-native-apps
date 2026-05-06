@@ -28,8 +28,8 @@ Then run `./scripts/generate-secrets.sh` so the iOS app picks up the values.
 
 ### Manual (recommended)
 
-1. Open https://console.ory.sh/projects/be991127-3dc3-4fcf-a097-9d755dc9da42/social-signin
-   (replace the project ID if you're using a different Ory project).
+1. Open https://console.ory.sh/projects/$ORY_PROJECT_ID/social-signin
+   (substitute `$ORY_PROJECT_ID` from your `.env`).
 2. Click **Add Social Sign-In Provider** → **Google**.
 3. Set:
    - **Client ID**: paste your `GOOGLE_IOS_CLIENT_ID` value
@@ -82,7 +82,7 @@ So the Android setup adds two things to the existing iOS-flavored setup:
 
 ### 3. Add Web client ID to the Ory provider's audiences
 
-1. Open https://console.ory.sh/projects/be991127-3dc3-4fcf-a097-9d755dc9da42/social-signin
+1. Open https://console.ory.sh/projects/$ORY_PROJECT_ID/social-signin
 2. Click into the existing `google-fF5CRZOG` provider
 3. **Additional id_token audiences** → add the Web client ID from step 2
 4. Save.

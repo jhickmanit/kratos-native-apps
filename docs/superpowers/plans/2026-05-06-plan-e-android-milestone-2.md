@@ -61,7 +61,7 @@ These three steps take ~15 minutes the first time. Plan E does NOT script GCP OA
 
 2. **GCP Web OAuth client.** If you don't already have one, Console → Credentials → Create credentials → OAuth client ID → **Web application**. Name: `Kratos native sample (Web — for Android)`. Leave authorized origins/redirects blank. Copy the **Client ID** (looks like `<digits>-<hash>.apps.googleusercontent.com`).
 
-3. **Add the Web client ID to Ory.** Open https://console.ory.sh/projects/be991127-3dc3-4fcf-a097-9d755dc9da42/social-signin → click into the existing `google-fF5CRZOG` provider → in **Additional id_token audiences** add the Web client ID from step 2. Save.
+3. **Add the Web client ID to Ory.** Open https://console.ory.sh/projects/$ORY_PROJECT_ID/social-signin → click into the existing `google-fF5CRZOG` provider → in **Additional id_token audiences** add the Web client ID from step 2. Save.
 
 4. **Update `.env`:**
    ```
@@ -1174,7 +1174,7 @@ So the Android setup adds two things to the existing iOS-flavored setup:
 
 ### 3. Add Web client ID to the Ory provider's audiences
 
-1. Open https://console.ory.sh/projects/be991127-3dc3-4fcf-a097-9d755dc9da42/social-signin
+1. Open https://console.ory.sh/projects/$ORY_PROJECT_ID/social-signin
 2. Click into the existing `google-fF5CRZOG` provider
 3. **Additional id_token audiences** → add the Web client ID from step 2
 4. Save.

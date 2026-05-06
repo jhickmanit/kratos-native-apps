@@ -16,12 +16,13 @@ samples back the native-mobile pages in the
 
 ## Flows covered
 
-- Basic login (password)
-- Basic registration (password)
-- Basic settings (password change, trait update, AAL bump)
-- Social sign-in with native SDKs (Google, Apple)
-- Session token exchange for native flows
-- Session storage in platform keystores (iOS Keychain, Android Keystore)
+- **Login** (password + identifier-first) — [docs/native/login.mdx](./docs/native/login.mdx)
+- **Registration** (password) — [docs/native/registration.mdx](./docs/native/registration.mdx)
+- **Settings** (password change, profile update, AAL bump, OIDC link/unlink) — [docs/native/settings.mdx](./docs/native/settings.mdx)
+- **Social sign-in with Google** (native SDKs: GoogleSignIn-iOS on Apple, Credential Manager on Android) + Jsonnet claim mapping + account linking — [docs/native/social-google.mdx](./docs/native/social-google.mdx)
+- **Social sign-in with Apple** (`AuthenticationServices` on iOS native; Custom Tabs web-redirect on Android since Apple ships no native Android SDK) — [docs/native/social-apple.mdx](./docs/native/social-apple.mdx)
+- **Session token exchange** for native flows
+- **Session storage** in platform keystores (iOS Keychain, Android EncryptedSharedPreferences)
 
 Passkeys on mobile are covered in
 [Ory's existing passkey mobile guide](https://www.ory.com/docs/kratos/passwordless/passkeys-mobile)
@@ -31,54 +32,71 @@ and are not duplicated here.
 
 ### Prerequisites
 
-- An Ory Network project (free tier is fine). The `scripts/bootstrap-dev-project.sh`
-  helper will provision one if you have the Ory CLI installed.
-- **iOS**: Xcode 15 or newer, a real device or simulator, and — for social
-  sign-in — a Google OAuth iOS client id.
-- **Android**: Android Studio Hedgehog or newer, Android SDK 34+, and —
-  for social sign-in — a Google Identity Services client id.
+- An Ory Network project (free tier is fine). `scripts/bootstrap-dev-project.sh`
+  provisions one if you have the [Ory CLI](https://www.ory.sh/docs/guides/cli/installation) installed.
+- **iOS**: Xcode 15 or newer (Swift 6.1 toolchain), `xcodegen` (`brew install xcodegen`).
+- **Android**: Android Studio Ladybug or newer, Android SDK 34+, an emulator or device with Google Play services for social sign-in tests.
+- **Optional, for social sign-in**: GCP OAuth clients (iOS + Web for Google; Apple Service ID + Apple developer account for Apple sign-in). Per-flow setup is documented in `scripts/setup-google-provider.md` and `scripts/setup-apple-provider.md`.
 
 ### Configure
 
-1. Copy `.env.example` to `.env` and fill in the values you have so far
-   (only `ORY_SDK_URL` is needed for the password flows).
-2. Run `./scripts/bootstrap-dev-project.sh` once to provision an Ory dev
-   project (or reuse an existing `ORY_PROJECT_ID`). Copy the printed
-   `ORY_SDK_URL` and `ORY_PROJECT_ID` into `.env`.
-3. Run `./scripts/generate-secrets.sh` — this writes
-   `ios/SampleApp/SampleApp/Secrets.swift.generated` and
-   `android/SampleApp/local.properties`. Both files are gitignored. The
-   iOS Xcode build phase and Gradle config also call this script
-   automatically, so a fresh checkout works after step 2.
-4. Generate the Xcode project: `cd ios/SampleApp && xcodegen generate`.
+1. **Copy and fill `.env`:**
+   ```bash
+   cp .env.example .env
+   ```
+   At minimum, `ORY_SDK_URL` and `ORY_PROJECT_API_KEY` are needed for the password flows. Social-sign-in fields can stay empty until you set up those providers.
+
+2. **Provision (or reuse) an Ory project:**
+   ```bash
+   ./scripts/bootstrap-dev-project.sh
+   ```
+   First run creates a new project and prints `ORY_SDK_URL` + `ORY_PROJECT_ID` for you to paste into `.env`. Subsequent runs are idempotent and reuse the existing project.
+
+3. **Generate per-platform secrets (also regenerates the Xcode project):**
+   ```bash
+   ./scripts/generate-secrets.sh
+   ```
+   Writes `ios/SampleApp/SampleApp/Secrets.swift` and `android/SampleApp/local.properties` from `.env`, then runs `xcodegen generate` so iOS picks up any new build settings (e.g. URL scheme for Google sign-in). Both generated files are gitignored. Re-run this script any time `.env` changes.
 
 ### Run
 
-- iOS: open `ios/SampleApp/SampleApp.xcodeproj` in Xcode and press Run.
-- Android: open `android/SampleApp` in Android Studio and press Run.
+- **iOS**: `open ios/SampleApp/SampleApp.xcodeproj` in Xcode → Cmd-R.
+- **Android**: open `android/SampleApp` in Android Studio → Run.
 
 ## How the samples and docs stay in sync
 
 Every code block in the MDX docs under `docs/` is backed by real source in
 `ios/` or `android/`, referenced via `CodeFromRemote`. That means:
 
-- If a sample stops compiling, the docs are broken — and CI fails.
+- If a sample stops compiling, the docs break — and CI fails.
 - If we want to add a new code snippet to the docs, we add it to the
   sample app first, get it compiling and tested, then reference it.
 - No inline doc code that isn't also in a source file.
 
-`scripts/sync-docs.sh` is used to mirror `docs/` into the Ory docs repo
-tree layout when a page is ready for a docs PR.
+The `docs/` tree is the staging area; an eventual PR to [ory/docs](https://github.com/ory/docs) will lift the per-flow MDX pages into their proper sidebar locations.
 
 ## Testing the flows
 
-Each platform has an integration-test target that runs the flows against
-the dev project configured in `.env`. These are not unit tests with mocks
-— they exercise the real API end-to-end. Run them whenever you bump a
-sample or the pinned SDK version.
+Each platform has integration tests that run flows against the real Ory project
+configured in `.env`. These are not unit tests with mocks — they exercise the
+HTTP API end-to-end. Run them whenever you bump a sample or change a flow.
 
-- iOS: `xcodebuild test -project ios/SampleApp/SampleApp.xcodeproj -scheme SampleAppTests`
-- Android: `./gradlew :app:connectedAndroidTest`
+- **iOS** (build-for-testing + test-without-building works around an iOS 26.4 destination quirk):
+  ```bash
+  cd ios/SampleApp
+  UDID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-7]' | head -1 | grep -oE '[0-9A-F-]{36}')
+  xcodebuild -project SampleApp.xcodeproj -scheme SampleApp -sdk iphonesimulator \
+    -destination "platform=iOS Simulator,id=$UDID" build-for-testing
+  XCTESTRUN=$(find ~/Library/Developer/Xcode/DerivedData/SampleApp-*/Build/Products \
+    -name "SampleApp_iphonesimulator*-arm64.xctestrun" -not -name "*x86_64*" | head -1)
+  xcodebuild -xctestrun "$XCTESTRUN" \
+    -destination "platform=iOS Simulator,id=$UDID" \
+    -only-testing:SampleAppTests test-without-building
+  ```
+- **Android** (requires a running emulator):
+  ```bash
+  cd android/SampleApp && ./gradlew :app:connectedDebugAndroidTest
+  ```
 
 ## What this repo is not
 
