@@ -21,8 +21,14 @@
             "recovery": { "via": "email" }
           }
         },
-        "first_name": { "type": "string", "title": "First name" },
-        "last_name":  { "type": "string", "title": "Last name" }
+        "name": {
+          "type": "object",
+          "properties": {
+            "first": { "type": "string", "title": "First name" },
+            "last":  { "type": "string", "title": "Last name" }
+          },
+          "additionalProperties": false
+        }
       },
       "required": ["email"],
       "additionalProperties": false

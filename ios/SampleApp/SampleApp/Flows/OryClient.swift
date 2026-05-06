@@ -1,7 +1,7 @@
 import Foundation
 
 /// Thin HTTP wrapper used by all flow clients. One instance per app.
-final class OryClient: Sendable {
+class OryClient: @unchecked Sendable {
     let baseURL: URL
     let session: URLSession
 

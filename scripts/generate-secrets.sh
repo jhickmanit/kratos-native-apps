@@ -23,6 +23,10 @@ enum Secrets {
     static let orySdkUrl = "${ORY_SDK_URL:-}"
     static let oryProjectApiKey = "${ORY_PROJECT_API_KEY:-}"
     static let googleIosClientId = "${GOOGLE_IOS_CLIENT_ID:-}"
+    static let googleReversedClientId = "${GOOGLE_REVERSED_CLIENT_ID:-}"
+    /// Kratos OIDC provider ID for Google. Empty string = use built-in default "google".
+    /// Set GOOGLE_PROVIDER_ID in .env when the Console auto-generated a different id (e.g. "google-fF5CRZOG").
+    static let googleProviderId = "${GOOGLE_PROVIDER_ID:-}"
     static let appleClientId = "${APPLE_CLIENT_ID:-}"
 }
 EOF
@@ -40,3 +44,13 @@ EOF
 
 echo "wrote $SWIFT_OUT"
 echo "wrote $PROPS_OUT"
+
+# When invoked from a developer's shell (not the Xcode preBuildScript), also
+# regenerate the .xcodeproj so XcodeGen's `${GOOGLE_REVERSED_CLIENT_ID}`
+# substitution picks up the values we just sourced. Skip when called from the
+# Xcode preBuildScript (where SCRIPT_INPUT_FILE_COUNT or similar is set) —
+# regenerating the project mid-build would invalidate the in-flight build.
+if [[ -z "${SCRIPT_INPUT_FILE_COUNT:-}" ]] && command -v xcodegen >/dev/null 2>&1; then
+  echo "regenerating Xcode project (so URL scheme picks up GOOGLE_REVERSED_CLIENT_ID)..."
+  (cd "$REPO_ROOT/ios/SampleApp" && xcodegen generate)
+fi

@@ -1,0 +1,17 @@
+{
+  "id": "abc-123",
+  "type": "api",
+  "ui": {
+    "action": "https://example/self-service/registration?flow=abc-123",
+    "method": "POST",
+    "nodes": [
+      { "type": "input", "group": "default",
+        "attributes": { "node_type": "input", "name": "traits.email", "type": "email", "required": true },
+        "messages": [], "meta": {} },
+      { "type": "input", "group": "oidc",
+        "attributes": { "node_type": "input", "name": "method", "type": "submit", "value": "oidc" },
+        "messages": [], "meta": { "label": { "id": 1, "text": "Continue with Google" } } }
+    ],
+    "messages": []
+  }
+}

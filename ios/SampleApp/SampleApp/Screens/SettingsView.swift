@@ -1,10 +1,24 @@
 import SwiftUI
+import GoogleSignIn
 
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
     @State private var flow: Flow?
     @State private var needsReauth = false
     @State private var errorText: String?
+    @State private var oidcMessage: String?
+
+    /// Heuristic: if the flow contains an unlink button for the configured
+    /// Google provider id, the account is currently linked. Kratos exposes
+    /// `unlink` / `link` button nodes in the OIDC group.
+    private var linked: Bool {
+        guard let flow else { return false }
+        let providerId = GoogleSignInClient.defaultProviderId
+        return flow.ui.nodes.contains { node in
+            guard node.group == .oidc, case let .input(attrs) = node.attributes else { return false }
+            return attrs.name == "unlink" && attrs.value?.stringValue == providerId
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -13,16 +27,30 @@ struct SettingsView: View {
                     Text("Re-authentication required. Sign out and sign back in to continue.")
                         .padding()
                 } else if let flow {
-                    UINodeRenderer(
-                        ui: flow.ui,
-                        groups: [.password, .profile, .default],
-                        submitLabels: [
-                            .profile: "Save profile",
-                            .password: "Change password"
-                        ]
-                    ) { payload in
-                        submit(payload: payload, flowId: flow.id)
+                    VStack(alignment: .leading, spacing: 16) {
+                        // Google link/unlink section
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Connected accounts").font(.headline)
+                            Button(linked ? "Unlink Google" : "Link Google") {
+                                Task { await toggleGoogle(flowId: flow.id) }
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier(linked ? "unlinkGoogle" : "linkGoogle")
+                            if let oidcMessage { Text(oidcMessage).font(.caption).foregroundStyle(.secondary) }
+                        }
+                        Divider()
+                        UINodeRenderer(
+                            ui: flow.ui,
+                            groups: [.password, .profile, .default],
+                            submitLabels: [
+                                .profile: "Save profile",
+                                .password: "Change password"
+                            ]
+                        ) { payload in
+                            submit(payload: payload, flowId: flow.id)
+                        }
                     }
+                    .padding(.horizontal)
                 } else if let errorText {
                     Text(errorText).foregroundStyle(.red).padding()
                 } else {
@@ -43,6 +71,36 @@ struct SettingsView: View {
             needsReauth = true
         } catch {
             errorText = "\(error)"
+        }
+    }
+
+    @MainActor
+    private func toggleGoogle(flowId: String) async {
+        guard let token = try? state.sessionStore.load() else { return }
+        let settings = SettingsClient()
+        let providerId = GoogleSignInClient.defaultProviderId
+        do {
+            if linked {
+                let updated = try await settings.submitOIDCUnlink(
+                    flowId: flowId, provider: providerId, sessionToken: token
+                )
+                self.flow = updated
+                self.oidcMessage = "Google unlinked."
+            } else {
+                // For linking we need a fresh id_token first.
+                let nonce = RawNonce.generate()
+                let presenter = UIApplication.shared.topMostViewController()
+                let idToken = try await GIDSignInTokenProvider().requestIDToken(presenter: presenter, nonce: nonce)
+                let updated = try await settings.submitOIDCLink(
+                    flowId: flowId, provider: providerId,
+                    idToken: idToken.jwt, nonce: idToken.nonce,
+                    sessionToken: token
+                )
+                self.flow = updated
+                self.oidcMessage = "Google linked."
+            }
+        } catch {
+            self.oidcMessage = "Failed: \(error)"
         }
     }
 

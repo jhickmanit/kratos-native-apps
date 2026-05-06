@@ -49,3 +49,37 @@ final class SettingsClient: Sendable {
         )
     }
 }
+
+extension SettingsClient {
+    /// POST /self-service/settings?flow=<id> with method=oidc + link.
+    /// Caller passes a fresh id_token + the same nonce Google saw.
+    func submitOIDCLink(flowId: String, provider: String,
+                        idToken: String, nonce: RawNonce,
+                        sessionToken: String) async throws -> Flow {
+        struct Body: Encodable {
+            let method = "oidc"
+            let link: String
+            let id_token: String
+            let id_token_nonce: String
+        }
+        return try await client.post(
+            "/self-service/settings?flow=\(flowId)",
+            body: Body(link: provider, id_token: idToken, id_token_nonce: nonce.sha256Hex),
+            sessionToken: sessionToken
+        )
+    }
+
+    /// POST /self-service/settings?flow=<id> with method=oidc + unlink.
+    /// No token needed: Kratos only needs to know which provider to detach.
+    func submitOIDCUnlink(flowId: String, provider: String, sessionToken: String) async throws -> Flow {
+        struct Body: Encodable {
+            let method = "oidc"
+            let unlink: String
+        }
+        return try await client.post(
+            "/self-service/settings?flow=\(flowId)",
+            body: Body(unlink: provider),
+            sessionToken: sessionToken
+        )
+    }
+}

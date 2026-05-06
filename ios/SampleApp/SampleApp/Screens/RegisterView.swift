@@ -9,13 +9,22 @@ struct RegisterView: View {
         NavigationStack {
             ScrollView {
                 if let flow {
-                    UINodeRenderer(
-                        ui: flow.ui,
-                        groups: [.password, .profile, .default],
-                        submitLabels: [.password: "Create account"]
-                    ) { payload in
-                        submit(payload: payload, flowId: flow.id)
+                    VStack(alignment: .leading, spacing: 16) {
+                        GoogleSignInButton(
+                            mode: .register(flowId: flow.id),
+                            onSignedIn: { token in state.onSignedIn(token: token) },
+                            onContinue: { updated in self.flow = updated }
+                        )
+                        Divider()
+                        UINodeRenderer(
+                            ui: flow.ui,
+                            groups: [.password, .profile, .default],
+                            submitLabels: [.password: "Create account"]
+                        ) { payload in
+                            submit(payload: payload, flowId: flow.id)
+                        }
                     }
+                    .padding(.horizontal)
                 } else if let errorText {
                     Text(errorText).foregroundStyle(.red).padding()
                 } else {
