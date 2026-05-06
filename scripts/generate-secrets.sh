@@ -39,6 +39,8 @@ sdk.dir=${ANDROID_HOME:-/Users/$(whoami)/Library/Android/sdk}
 ory.sdk.url=${ORY_SDK_URL:-}
 ory.project.api.key=${ORY_PROJECT_API_KEY:-}
 google.android.client.id=${GOOGLE_ANDROID_CLIENT_ID:-}
+google.web.client.id=${GOOGLE_WEB_CLIENT_ID:-}
+google.provider.id=${GOOGLE_PROVIDER_ID:-}
 apple.client.id=${APPLE_CLIENT_ID:-}
 EOF
 

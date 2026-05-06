@@ -23,6 +23,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ORY_SDK_URL", "\"${localProps.getProperty("ory.sdk.url", "")}\"")
         buildConfigField("String", "ORY_PROJECT_API_KEY", "\"${localProps.getProperty("ory.project.api.key", "")}\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProps.getProperty("google.web.client.id", "")}\"")
+        buildConfigField("String", "GOOGLE_PROVIDER_ID", "\"${localProps.getProperty("google.provider.id", "")}\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -42,6 +44,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
