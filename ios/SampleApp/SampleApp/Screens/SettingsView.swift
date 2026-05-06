@@ -1,5 +1,6 @@
 import SwiftUI
 import GoogleSignIn
+import AuthenticationServices
 
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
@@ -8,15 +9,16 @@ struct SettingsView: View {
     @State private var errorText: String?
     @State private var oidcMessage: String?
 
-    /// Heuristic: if the flow contains an unlink button for the configured
-    /// Google provider id, the account is currently linked. Kratos exposes
-    /// `unlink` / `link` button nodes in the OIDC group.
-    private var linked: Bool {
+    private let appleProviderId = "apple"
+
+    /// Heuristic: if the flow contains an unlink button for the given provider
+    /// id, the account is currently linked. Kratos exposes `unlink` / `link`
+    /// button nodes in the OIDC group.
+    private func isLinked(provider: String) -> Bool {
         guard let flow else { return false }
-        let providerId = GoogleSignInClient.defaultProviderId
         return flow.ui.nodes.contains { node in
             guard node.group == .oidc, case let .input(attrs) = node.attributes else { return false }
-            return attrs.name == "unlink" && attrs.value?.stringValue == providerId
+            return attrs.name == "unlink" && attrs.value?.stringValue == provider
         }
     }
 
@@ -28,14 +30,20 @@ struct SettingsView: View {
                         .padding()
                 } else if let flow {
                     VStack(alignment: .leading, spacing: 16) {
-                        // Google link/unlink section
+                        // Connected accounts section
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Connected accounts").font(.headline)
-                            Button(linked ? "Unlink Google" : "Link Google") {
+                            let googleProvider = GoogleSignInClient.defaultProviderId
+                            Button(isLinked(provider: googleProvider) ? "Unlink Google" : "Link Google") {
                                 Task { await toggleGoogle(flowId: flow.id) }
                             }
                             .buttonStyle(.bordered)
-                            .accessibilityIdentifier(linked ? "unlinkGoogle" : "linkGoogle")
+                            .accessibilityIdentifier(isLinked(provider: googleProvider) ? "unlinkGoogle" : "linkGoogle")
+                            Button(isLinked(provider: appleProviderId) ? "Unlink Apple" : "Link Apple") {
+                                Task { await toggleApple(flowId: flow.id) }
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier(isLinked(provider: appleProviderId) ? "unlinkApple" : "linkApple")
                             if let oidcMessage { Text(oidcMessage).font(.caption).foregroundStyle(.secondary) }
                         }
                         Divider()
@@ -80,7 +88,7 @@ struct SettingsView: View {
         let settings = SettingsClient()
         let providerId = GoogleSignInClient.defaultProviderId
         do {
-            if linked {
+            if isLinked(provider: providerId) {
                 let updated = try await settings.submitOIDCUnlink(
                     flowId: flowId, provider: providerId, sessionToken: token
                 )
@@ -98,6 +106,37 @@ struct SettingsView: View {
                 )
                 self.flow = updated
                 self.oidcMessage = "Google linked."
+            }
+        } catch {
+            self.oidcMessage = "Failed: \(error)"
+        }
+    }
+
+    @MainActor
+    private func toggleApple(flowId: String) async {
+        guard let token = try? state.sessionStore.load() else { return }
+        let settings = SettingsClient()
+        do {
+            if isLinked(provider: appleProviderId) {
+                let updated = try await settings.submitOIDCUnlink(
+                    flowId: flowId, provider: appleProviderId, sessionToken: token
+                )
+                self.flow = updated
+                self.oidcMessage = "Apple unlinked."
+            } else {
+                // For linking we need a fresh id_token first.
+                let nonce = RawNonce.generate()
+                let presenter = UIApplication.shared.topMostViewController()?.view.window
+                let appleToken = try await ASAuthorizationTokenProvider().requestIDToken(
+                    presenter: presenter, nonce: nonce
+                )
+                let updated = try await settings.submitOIDCLink(
+                    flowId: flowId, provider: appleProviderId,
+                    idToken: appleToken.jwt, nonce: appleToken.nonce,
+                    sessionToken: token
+                )
+                self.flow = updated
+                self.oidcMessage = "Apple linked."
             }
         } catch {
             self.oidcMessage = "Failed: \(error)"
