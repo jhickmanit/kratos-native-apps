@@ -24,24 +24,28 @@ Then run `./scripts/generate-secrets.sh` so the iOS app picks up the values.
 
 ## 3. Add the Google provider to Ory
 
-The Ory CLI can patch the project config in one shot. From the repo root:
+> **Console UI is the recommended path.** The Ory CLI's `ory patch identity-config` is confused by having both a `ORY_PROJECT_API_KEY` (runtime token) in the environment and a `~/.ory-cloud.json` workspace OAuth session — it returns "project API key is set but project flag is also set" regardless of which one we try. The CLI script (`./scripts/bootstrap-dev-project.sh google`) is left in the repo for when this is fixed upstream.
+
+### Manual (recommended)
+
+1. Open https://console.ory.sh/projects/be991127-3dc3-4fcf-a097-9d755dc9da42/social-signin
+   (replace the project ID if you're using a different Ory project).
+2. Click **Add Social Sign-In Provider** → **Google**.
+3. Set:
+   - **Client ID**: paste your `GOOGLE_IOS_CLIENT_ID` value
+   - **Client secret**: leave blank (iOS clients don't have one)
+   - **Mapper**: paste the entire contents of `scripts/oidc-mapper-google.jsonnet`
+   - **Scope** (additional): `email profile openid`
+   - **Additional id_token audiences**: leave empty — the iOS client ID IS the `aud` claim Google issues
+4. **Save**.
+
+### CLI (reference, currently broken)
 
 ```bash
 ./scripts/bootstrap-dev-project.sh google
 ```
 
-This patches `selfservice.methods.oidc.config.providers` with the `google` provider, your `GOOGLE_IOS_CLIENT_ID` as the `client_id`, and a base64-encoded copy of `oidc-mapper-google.jsonnet` as the `mapper_url` data URI.
-
-If the CLI step fails, the equivalent manual steps:
-
-1. Open https://console.ory.sh/projects/<id>/social-signin
-2. Add provider → Google
-3. Set:
-   - **Client ID**: `<contents of GOOGLE_IOS_CLIENT_ID>`
-   - **Client secret**: leave blank (iOS clients don't have one)
-   - **Mapper**: paste the contents of `scripts/oidc-mapper-google.jsonnet`
-   - **Additional scopes**: `email profile openid`
-   - **Additional id_token audiences**: empty (the client_id IS the audience)
+This base64-encodes the Jsonnet mapper and patches `selfservice.methods.oidc.config.providers`. It fails today with the auth-conflict error described above; once the CLI either accepts both auth types or the workaround is found, this is the one-shot path.
 
 ## 4. (Sanity check) the audience invariant
 
