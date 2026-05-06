@@ -45,22 +45,17 @@ setup_google_provider() {
   MAPPER_B64="$(base64 < "$MAPPER" | tr -d '\n')"
   CLIENT_ID="$GOOGLE_IOS_CLIENT_ID"
 
-  PATCH=$(cat <<JSONEOF
-[
-  {"op": "add", "path": "/selfservice/methods/oidc/config/providers/-",
-   "value": {
-     "id": "google",
-     "provider": "google",
-     "client_id": "$CLIENT_ID",
-     "mapper_url": "base64://$MAPPER_B64",
-     "scope": ["email", "profile", "openid"]
-   }}
-]
+  # `ory patch identity-config --add` takes one `path=jsonvalue` string per
+  # flag. The trailing `-` on the path is JSON-Patch "append to array".
+  PROVIDER_JSON=$(cat <<JSONEOF
+{"id":"google","provider":"google","client_id":"$CLIENT_ID","mapper_url":"base64://$MAPPER_B64","scope":["email","profile","openid"]}
 JSONEOF
 )
 
   echo "Patching Google OIDC provider..."
-  run ory patch identity-config "$PROJECT_ID" --add "$PATCH"
+  run ory patch identity-config --project "$PROJECT_ID" \
+    --add "/selfservice/methods/oidc/enabled=true" \
+    --add "/selfservice/methods/oidc/config/providers/-=$PROVIDER_JSON"
 }
 
 # ---------------------------------------------------------------------------
@@ -93,20 +88,15 @@ case "$SUBCMD" in
   all)
     echo "Patching identity schema..."
     SCHEMA_B64="$(base64 < "$SCHEMA" | tr -d '\n')"
-    PATCH=$(cat <<JSONEOF
-[
-  {"op": "replace", "path": "/identity/default_schema_id", "value": "default"},
-  {"op": "replace", "path": "/identity/schemas",
-    "value": [{"id": "default", "url": "base64://$SCHEMA_B64"}]},
-  {"op": "replace", "path": "/selfservice/methods/password/enabled", "value": true},
-  {"op": "replace", "path": "/selfservice/methods/profile/enabled", "value": true},
-  {"op": "replace", "path": "/selfservice/methods/oidc/enabled",     "value": true},
-  {"op": "replace", "path": "/selfservice/methods/code/enabled",     "value": true}
-]
-JSONEOF
-)
+    SCHEMA_JSON="[{\"id\":\"default\",\"url\":\"base64://$SCHEMA_B64\"}]"
 
-    run ory patch identity-config "$PROJECT_ID" --add "$PATCH"
+    run ory patch identity-config --project "$PROJECT_ID" \
+      --replace "/identity/default_schema_id=\"default\"" \
+      --replace "/identity/schemas=$SCHEMA_JSON" \
+      --replace "/selfservice/methods/password/enabled=true" \
+      --replace "/selfservice/methods/profile/enabled=true" \
+      --replace "/selfservice/methods/oidc/enabled=true" \
+      --replace "/selfservice/methods/code/enabled=true"
     echo "Done. Next: add Google OIDC provider via console or run with milestone 2 patches."
     ;;
 esac
