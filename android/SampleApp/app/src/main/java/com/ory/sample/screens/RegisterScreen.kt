@@ -51,30 +51,37 @@ fun RegisterScreen(state: AppState) {
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState())) {
             val currentFlow = flow
             when {
-                currentFlow != null -> UiNodeRenderer(
-                    ui = currentFlow.ui,
-                    groups = setOf(UiNodeGroup.PASSWORD, UiNodeGroup.PROFILE, UiNodeGroup.DEFAULT),
-                    submitLabels = mapOf(UiNodeGroup.PASSWORD to "Create account")
-                ) { payload ->
-                    scope.launch {
-                        val traits = IdentityTraits(
-                            email = payload["traits.email"] ?: "",
-                            name = IdentityTraits.Name(
-                                first = payload["traits.name.first"],
-                                last = payload["traits.name.last"]
-                            ),
-                            newsletter = (payload["traits.newsletter"] ?: "false").equals("true", true),
-                            enterprise = (payload["traits.enterprise"] ?: "false").equals("true", true)
-                        )
-                        try {
-                            val env = RegisterClient().submitPassword(
-                                currentFlow.id, traits,
-                                password = payload["password"] ?: "",
-                                csrfToken = payload["csrf_token"]
+                currentFlow != null -> Column {
+                    GoogleSignInButton(
+                        mode = GoogleSignInMode.Register(currentFlow.id),
+                        onSignedIn = { state.onSignedIn(it) },
+                        onContinue = { flow = it }
+                    )
+                    UiNodeRenderer(
+                        ui = currentFlow.ui,
+                        groups = setOf(UiNodeGroup.PASSWORD, UiNodeGroup.PROFILE, UiNodeGroup.DEFAULT),
+                        submitLabels = mapOf(UiNodeGroup.PASSWORD to "Create account")
+                    ) { payload ->
+                        scope.launch {
+                            val traits = IdentityTraits(
+                                email = payload["traits.email"] ?: "",
+                                name = IdentityTraits.Name(
+                                    first = payload["traits.name.first"],
+                                    last = payload["traits.name.last"]
+                                ),
+                                newsletter = (payload["traits.newsletter"] ?: "false").equals("true", true),
+                                enterprise = (payload["traits.enterprise"] ?: "false").equals("true", true)
                             )
-                            state.onSignedIn(env.sessionToken)
-                        } catch (e: FlowError.Validation) { flow = e.flow }
-                        catch (t: Throwable) { errorText = t.toString() }
+                            try {
+                                val env = RegisterClient().submitPassword(
+                                    currentFlow.id, traits,
+                                    password = payload["password"] ?: "",
+                                    csrfToken = payload["csrf_token"]
+                                )
+                                state.onSignedIn(env.sessionToken)
+                            } catch (e: FlowError.Validation) { flow = e.flow }
+                            catch (t: Throwable) { errorText = t.toString() }
+                        }
                     }
                 }
                 errorText != null -> Text(errorText!!)
