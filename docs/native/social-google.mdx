@@ -85,7 +85,38 @@ registration screens.
 </TabItem>
 <TabItem value="android" label="Kotlin (Android)">
 
-The Android equivalent is covered in Plan E (forthcoming).
+The auth-layer client wraps Credential Manager behind a stub-able interface
+so unit tests don't drive the system chooser:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/GoogleTokenProvider.kt"
+/>
+
+The nonce uses the same single-value design as iOS — Google sees the SHA-256
+hex; Kratos's `id_token_nonce` field receives the same value:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/Nonce.kt"
+/>
+
+The `GoogleSignInClient` puts it together. `submitToLogin` returns either
+a session (existing user with linked Google) or a continuation flow
+(missing-trait recovery on first signup):
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/GoogleSignInClient.kt"
+/>
+
+The "Continue with Google" Compose button view:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/screens/GoogleSignInButton.kt"
+/>
+
+Drop it above the password / identifier-first DSL on both your login and
+registration screens. Note that Android's audience differs from iOS — the
+JWT Google issues has `aud = <Web client ID>`, so the Web client ID must
+be in the Ory provider's `client_id` or `additional_id_token_audiences`.
 
 </TabItem>
 </Tabs>
@@ -101,6 +132,13 @@ Google account. The wire format is the same OIDC submit, but with a
 
 <CodeFromRemote
   url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/SettingsClient.swift"
+/>
+
+</TabItem>
+<TabItem value="android" label="Kotlin (Android)">
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/android/SampleApp/app/src/main/java/com/ory/sample/flows/SettingsClient.kt"
 />
 
 </TabItem>
@@ -130,6 +168,13 @@ explicitly so readers don't re-discover it.
    flow-with-nodes (HTTP 400 mapped to `FlowError.validation` →
    `OIDCStepResult.continueFlow`), not an error. Re-render the form,
    collect the missing trait, resubmit with `traits` populated.
+5. **Android audience confusion.** Credential Manager's
+   `GetGoogleIdOption.setServerClientId()` takes the **Web** OAuth client
+   ID — not the Android one. Google issues the JWT with that as `aud`.
+   The Android OAuth client (package + SHA-1) only authorizes the app to
+   call Play services; it never appears as a JWT audience. Add the Web
+   client ID to the provider's `additional_id_token_audiences` (or use it
+   as the `client_id` if you only run on Android).
 
 ## Manual test checklist
 
