@@ -15,6 +15,11 @@ struct LoginView: View {
                             onSignedIn: { token in state.onSignedIn(token: token) },
                             onContinue: { updated in self.flow = updated }
                         )
+                        SignInWithAppleButton(
+                            mode: .login(flowId: flow.id),
+                            onSignedIn: { token in state.onSignedIn(token: token) },
+                            onContinue: { updated in self.flow = updated }
+                        )
                         Divider()
                         // Include `identifier_first` so the initial identifier
                         // field renders; `password` for the second step.

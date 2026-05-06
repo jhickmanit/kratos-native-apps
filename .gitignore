@@ -1,6 +1,7 @@
 # Env / secrets
 .env
 .env.local
+*.p8
 ios/SampleApp/SampleApp/Secrets.swift
 ios/SampleApp/SampleApp/Secrets.swift.generated
 android/SampleApp/local.properties

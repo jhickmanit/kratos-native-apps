@@ -27,6 +27,7 @@ enum Secrets {
     /// Kratos OIDC provider ID for Google. Empty string = use built-in default "google".
     /// Set GOOGLE_PROVIDER_ID in .env when the Console auto-generated a different id (e.g. "google-fF5CRZOG").
     static let googleProviderId = "${GOOGLE_PROVIDER_ID:-}"
+    static let appleServiceId = "${APPLE_SERVICE_ID:-}"
     static let appleClientId = "${APPLE_CLIENT_ID:-}"
 }
 EOF

@@ -1,0 +1,166 @@
+---
+id: native-social-apple
+title: Sign in with Apple
+sidebar_label: Sign in with Apple
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import CodeFromRemote from '@theme/CodeFromRemote';
+
+Apple's `AuthenticationServices` framework returns a signed `id_token` JWT after
+the user signs in with their Apple ID. Submit that JWT to Kratos's OIDC strategy
+on the login or registration flow and Kratos verifies the signature against
+Apple's JWKS, maps the claims to your identity schema via Jsonnet, and returns
+a session token.
+
+Android has no native Apple SDK. The recommended pattern there is a web-redirect
+OAuth flow opened in Custom Tabs — see the Android tab below.
+
+Source: <a href="https://github.com/ory/kratos-native-apps">ory/kratos-native-apps</a>.
+
+## Setup
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/scripts/setup-apple-provider.md"
+/>
+
+## Sign in flow
+
+<Tabs groupId="platform">
+<TabItem value="ios" label="Swift (iOS)">
+
+The auth-layer client wraps `ASAuthorizationAppleIDProvider` behind a
+stub-able protocol so unit tests don't drive the system Sign In with Apple
+sheet:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/AppleTokenProvider.swift"
+/>
+
+The nonce uses the same single-value design as Google — Apple sees the SHA-256
+hex; Kratos's `id_token_nonce` field receives the same value:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/Nonce.swift"
+/>
+
+The `AppleSignInClient` puts it together:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/AppleSignInClient.swift"
+/>
+
+The Sign In with Apple button uses Apple's official `ASAuthorizationAppleIDButton`
+wrapped for SwiftUI:
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Screens/SignInWithAppleButton.swift"
+/>
+
+Drop it below the Google button on both your login and registration screens.
+
+</TabItem>
+<TabItem value="android" label="Kotlin (Android) — web-redirect">
+
+Apple ships no native Android SDK. The correct Android pattern is a
+web-redirect flow opened in Custom Tabs:
+
+```kotlin
+// 1. Initialize a Kratos login flow:
+val flow = LoginClient().initLoginFlow()
+
+// 2. Open Custom Tabs at Kratos's OIDC initiator URL with provider=apple:
+val intent = CustomTabsIntent.Builder().build()
+val url = "${BuildConfig.ORY_SDK_URL}/self-service/methods/oidc/auth/${flow.id}?provider=apple"
+intent.launchUrl(this, Uri.parse(url))
+
+// 3. The app must register a deep link to receive the final callback.
+//    AndroidManifest.xml:
+//
+//    <intent-filter android:autoVerify="true">
+//      <action android:name="android.intent.action.VIEW"/>
+//      <category android:name="android.intent.category.DEFAULT"/>
+//      <category android:name="android.intent.category.BROWSABLE"/>
+//      <data android:scheme="orysample" android:host="callback"/>
+//    </intent-filter>
+//
+//    Configure the deep link as the "Allowed Return URL" in the Ory project.
+
+// 4. In the Activity that handles the deep link, fetch the session via the
+//    flow id and store the session token.
+```
+
+This sample app does NOT implement the Custom Tabs flow because it's generic
+OAuth boilerplate that would duplicate Ory's browser-based integration docs
+without adding Apple-specific value. If you need a working Android Apple
+sample, follow the [Ory browser-redirect quickstart](https://www.ory.sh/docs/getting-started/integrate-auth/android).
+
+</TabItem>
+</Tabs>
+
+## Account linking
+
+<Tabs groupId="platform">
+<TabItem value="ios" label="Swift (iOS)">
+
+Once a user is signed in, `SettingsClient.submitOIDCLink` and `submitOIDCUnlink`
+work for Apple the same way they do for Google. The `Link Apple` / `Unlink
+Apple` button in `SettingsView` reuses `ASAuthorizationTokenProvider`
+directly to obtain a fresh id_token before calling `submitOIDCLink`.
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/ios/SampleApp/SampleApp/Flows/SettingsClient.swift"
+/>
+
+</TabItem>
+<TabItem value="android" label="Kotlin (Android)">
+
+Same web-redirect pattern as sign-in, but pointed at
+`/self-service/settings/methods/oidc/<flow-id>?link=apple` (with the
+session token set as a cookie or `X-Session-Token` header for the redirect
+context).
+
+</TabItem>
+</Tabs>
+
+## Common traps
+
+1. **Name comes only on first authorization.** Apple returns `fullName`
+   only the first time a user signs in. Subsequent sign-ins return nil.
+   The Jsonnet mapper handles this gracefully (defaults to empty strings);
+   the schema makes `name` optional. If you absolutely need the name on
+   every sign-in, persist it client-side on first auth and resubmit via
+   the registration flow's missing-trait recovery path on the second.
+
+2. **Email may be a private relay.** Apple proxies user emails via
+   `<random>@privaterelay.appleid.com`. Don't try to send mail to the
+   literal address — use Apple's mail relay service via your verified
+   sending domain.
+
+3. **Bundle ID is the audience for native iOS.** Unlike Google's iOS
+   client where the OAuth client ID is the audience, Apple's native iOS
+   sign-in uses the **bundle ID** as `aud`. Add the bundle ID to the
+   provider's `additional_id_token_audiences` (or use it as `client_id`).
+
+4. **Service ID is for the OAuth dance, not for native iOS.** The Apple
+   Service ID (`client_id` in the Ory config) is what Apple uses to
+   identify your "app" during the OAuth flow. For native iOS, the JWT's
+   `aud` is the bundle ID, NOT the Service ID. Conflating these is a
+   common cause of "audience mismatch" errors.
+
+5. **Revocation is silent.** When a user revokes Sign in with Apple
+   under Settings → Apple ID, the next sign-in starts as a fresh
+   first-time authorization. The previous Ory identity is orphaned.
+   Treat this as a sign-out event.
+
+6. **Simulator limitations.** Sign in with Apple works on the iOS
+   simulator using the Mac's signed-in Apple ID, but the JWT it issues
+   may have a different `aud` than a real-device JWT. Test on a real
+   device before shipping if you can.
+
+## Manual test checklist
+
+<CodeFromRemote
+  url="https://github.com/ory/kratos-native-apps/blob/main/docs/native/social-apple-manual-test.md"
+/>

@@ -15,6 +15,11 @@ struct RegisterView: View {
                             onSignedIn: { token in state.onSignedIn(token: token) },
                             onContinue: { updated in self.flow = updated }
                         )
+                        SignInWithAppleButton(
+                            mode: .register(flowId: flow.id),
+                            onSignedIn: { token in state.onSignedIn(token: token) },
+                            onContinue: { updated in self.flow = updated }
+                        )
                         Divider()
                         UINodeRenderer(
                             ui: flow.ui,
