@@ -43,7 +43,7 @@ final class GoogleSignInClientWireFormatTests: XCTestCase {
         ])
         let client = GoogleSignInClient(client: recorder, tokenProvider: StubGoogleTokenProvider(
             result: .success(GoogleIDToken(jwt: "JWT", nonce: RawNonce(raw: "RAW")))
-        ))
+        ), providerId: "google")
         let result = try await client.submitToLogin(flowId: "FLOW", presenter: nil)
         guard case .signedIn(let envelope) = result else {
             return XCTFail("expected signedIn, got \(result)")
@@ -66,7 +66,7 @@ final class GoogleSignInClientWireFormatTests: XCTestCase {
         recorder.enqueueFailure(FlowError.validation(fixture))
         let client = GoogleSignInClient(client: recorder, tokenProvider: StubGoogleTokenProvider(
             result: .success(GoogleIDToken(jwt: "JWT", nonce: RawNonce(raw: "RAW")))
-        ))
+        ), providerId: "google")
         let result = try await client.submitToLogin(flowId: "FLOW", presenter: nil)
         guard case .continueFlow(let flow) = result else {
             return XCTFail("expected continueFlow, got \(result)")
@@ -92,7 +92,7 @@ final class GoogleSignInClientWireFormatTests: XCTestCase {
         )
         let client = GoogleSignInClient(client: recorder, tokenProvider: StubGoogleTokenProvider(
             result: .success(GoogleIDToken(jwt: "JWT", nonce: RawNonce(raw: "RAW")))
-        ))
+        ), providerId: "google")
         let result = try await client.submitToRegistration(flowId: "RFLOW", traits: traits, presenter: nil)
         guard case .signedIn = result else { return XCTFail() }
         let body = recorder.lastBodyJSON ?? [:]
@@ -115,17 +115,20 @@ final class GoogleSignInClientWireFormatTests: XCTestCase {
 }
 
 /// Hits the real dev project. Asserts the wire format reaches Kratos by
-/// posting a clearly-bogus id_token and verifying we get back a 400 with a
-/// validation flow (not a network error). This proves the request was
-/// well-formed enough to clear request validation; the JWT signature failure
-/// happens AFTER body decoding.
+/// posting a clearly-bogus id_token and verifying Kratos rejected it from
+/// inside the OIDC strategy (not a request-level parse failure). The exact
+/// rejection path depends on whether the configured provider id matches
+/// one Kratos knows about:
 ///
-/// `submitToLogin` converts a Kratos 400-validation response into
-/// `OIDCStepResult.continueFlow` rather than rethrowing. The live test
-/// therefore checks for `.continueFlow` and verifies the flow id matches
-/// the original — confirming Kratos received and decoded the request body.
+/// - **Unknown provider id** → HTTP 400 with an updated flow → mapped by
+///   `GoogleSignInClient` to `OIDCStepResult.continueFlow`.
+/// - **Known provider id but unverifiable JWT** → HTTP 403 "Could not
+///   verify id_token" → mapped by `OryClient.send` to
+///   `FlowError.requiresAAL` (the 403 catch is broad).
+///
+/// Either path proves the body was decoded server-side. Accept both.
 final class GoogleSignInClientLiveTests: XCTestCase {
-    func test_submitToLogin_withBogusToken_returnsValidationFlow() async throws {
+    func test_submitToLogin_withBogusToken_isRejectedByKratos() async throws {
         let login = LoginClient()
         let flow = try await login.initLoginFlow()
         let client = GoogleSignInClient(
@@ -134,14 +137,25 @@ final class GoogleSignInClientLiveTests: XCTestCase {
                 result: .success(GoogleIDToken(jwt: "bogus.jwt.value", nonce: RawNonce.generate()))
             )
         )
-        let result = try await client.submitToLogin(flowId: flow.id, presenter: nil)
-        // Kratos returns HTTP 400 + updated flow when token validation fails.
-        // GoogleSignInClient maps that to .continueFlow — NOT a thrown error.
-        guard case .continueFlow(let updatedFlow) = result else {
-            return XCTFail("expected continueFlow(validationFlow), got \(result)")
+        do {
+            let result = try await client.submitToLogin(flowId: flow.id, presenter: nil)
+            guard case .continueFlow(let updatedFlow) = result else {
+                return XCTFail("expected continueFlow or thrown FlowError, got \(result)")
+            }
+            // Flow id must match — proves Kratos decoded our body, rejected
+            // the bogus JWT inside OIDC strategy, and produced a new flow.
+            XCTAssertEqual(updatedFlow.id, flow.id)
+        } catch FlowError.requiresAAL(let body) {
+            // 403 "Could not verify id_token" path — only happens when the
+            // submitted provider id matches a configured provider, so Kratos
+            // tries to verify the JWT signature and fails. Accept this as
+            // proof that the wire format reached the OIDC strategy.
+            XCTAssertTrue(
+                body.contains("id_token") || body.contains("verify") || body.contains("oidc"),
+                "expected token-verification rejection, got: \(body)"
+            )
+        } catch FlowError.validation(let updatedFlow) {
+            XCTAssertEqual(updatedFlow.id, flow.id)
         }
-        // The flow id must match — proving Kratos decoded our request body
-        // and rejected the bogus JWT (not a request-level parse failure).
-        XCTAssertEqual(updatedFlow.id, flow.id)
     }
 }

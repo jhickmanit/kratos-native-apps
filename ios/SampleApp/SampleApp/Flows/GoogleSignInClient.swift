@@ -17,11 +17,19 @@ final class GoogleSignInClient: Sendable {
     init(
         client: OryClient = .shared,
         tokenProvider: GoogleTokenProvider = GIDSignInTokenProvider(),
-        providerId: String = "google"
+        providerId: String = GoogleSignInClient.defaultProviderId
     ) {
         self.client = client
         self.tokenProvider = tokenProvider
         self.providerId = providerId
+    }
+
+    /// Reads `Secrets.googleProviderId` (set in `.env` as `GOOGLE_PROVIDER_ID`).
+    /// Falls back to `"google"` when the secret is empty — Ory Console
+    /// auto-suffixes provider IDs (e.g. `google-fF5CRZOG`), so deployments
+    /// where the user couldn't override that need to set it explicitly.
+    static var defaultProviderId: String {
+        Secrets.googleProviderId.isEmpty ? "google" : Secrets.googleProviderId
     }
 
     /// Submit a Google id_token to a login flow. The presenting view

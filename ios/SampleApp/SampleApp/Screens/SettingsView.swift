@@ -8,14 +8,15 @@ struct SettingsView: View {
     @State private var errorText: String?
     @State private var oidcMessage: String?
 
-    /// Heuristic: if the flow contains an unlink button for `google`, the
-    /// account is currently linked. Kratos exposes `unlink` / `link` button
-    /// nodes in the OIDC group.
+    /// Heuristic: if the flow contains an unlink button for the configured
+    /// Google provider id, the account is currently linked. Kratos exposes
+    /// `unlink` / `link` button nodes in the OIDC group.
     private var linked: Bool {
         guard let flow else { return false }
+        let providerId = GoogleSignInClient.defaultProviderId
         return flow.ui.nodes.contains { node in
             guard node.group == .oidc, case let .input(attrs) = node.attributes else { return false }
-            return attrs.name == "unlink" && attrs.value?.stringValue == "google"
+            return attrs.name == "unlink" && attrs.value?.stringValue == providerId
         }
     }
 
@@ -77,10 +78,11 @@ struct SettingsView: View {
     private func toggleGoogle(flowId: String) async {
         guard let token = try? state.sessionStore.load() else { return }
         let settings = SettingsClient()
+        let providerId = GoogleSignInClient.defaultProviderId
         do {
             if linked {
                 let updated = try await settings.submitOIDCUnlink(
-                    flowId: flowId, provider: "google", sessionToken: token
+                    flowId: flowId, provider: providerId, sessionToken: token
                 )
                 self.flow = updated
                 self.oidcMessage = "Google unlinked."
@@ -90,7 +92,7 @@ struct SettingsView: View {
                 let presenter = UIApplication.shared.topMostViewController()
                 let idToken = try await GIDSignInTokenProvider().requestIDToken(presenter: presenter, nonce: nonce)
                 let updated = try await settings.submitOIDCLink(
-                    flowId: flowId, provider: "google",
+                    flowId: flowId, provider: providerId,
                     idToken: idToken.jwt, nonce: idToken.nonce,
                     sessionToken: token
                 )

@@ -24,6 +24,9 @@ enum Secrets {
     static let oryProjectApiKey = "${ORY_PROJECT_API_KEY:-}"
     static let googleIosClientId = "${GOOGLE_IOS_CLIENT_ID:-}"
     static let googleReversedClientId = "${GOOGLE_REVERSED_CLIENT_ID:-}"
+    /// Kratos OIDC provider ID for Google. Empty string = use built-in default "google".
+    /// Set GOOGLE_PROVIDER_ID in .env when the Console auto-generated a different id (e.g. "google-fF5CRZOG").
+    static let googleProviderId = "${GOOGLE_PROVIDER_ID:-}"
     static let appleClientId = "${APPLE_CLIENT_ID:-}"
 }
 EOF
